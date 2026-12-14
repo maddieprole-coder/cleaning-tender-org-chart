@@ -365,7 +365,7 @@ const match=n=>(filt==='all'||n.t===filt)&&(!q||(n.title+' '+n.name).toLowerCase
 function card(n,path){
   const k=kids(n.id),open=!collapsed.has(n.id),lead=below(n.id);
   const cls=['node','t-'+n.t,n.blank?'blank':'',n.id===sel?'sel':'',path.has(n.id)?'path':'',match(n)?'':'dim'].join(' ');
-  return `<div class="${cls}"><button class="nb" data-id="${esc(n.id)}">${av(n.photo,n.id)}<b>${esc(n.title)}</b><span>${esc(n.name)}</span>${showB()&&n.bio?`<span class="bio">${esc(n.bio)}</span>`:''}${n.n>1?`<em>×${esc(n.n)}</em>`:''}</button>${k.length?`<button class="tog" data-tog="${esc(n.id)}" aria-label="${open?'Collapse':'Expand'} ${esc(n.title)}">${open?'−':'+'+below(n.id)}</button>`:''}</div>`;
+  return `<div class="${cls}"><button class="nb" data-id="${esc(n.id)}">${av(n.photo,n.id)}${n.name?`<b>${esc(n.name)}</b><span class="role">${esc(n.title)}</span>`:`<b>${esc(n.title)}</b>`}${showB()&&n.bio?`<span class="bio">${esc(n.bio)}</span>`:''}${n.n>1?`<em>×${esc(n.n)}</em>`:''}</button>${k.length?`<button class="tog" data-tog="${esc(n.id)}" aria-label="${open?'Collapse':'Expand'} ${esc(n.title)}">${open?'−':'+'+below(n.id)}</button>`:''}</div>`;
 }
 function ppl(n){
   const pe=n.people||[],c=Math.max(+n.n||0,pe.length);
@@ -671,8 +671,8 @@ async function drawSheet(wb){
     const r=rowOf(n),x=pos[n.id].x+1,lead=below(n.id),ppl=(n.people||[]).filter(q=>q.name).map(q=>q.name);
     ws.mergeCells(r,x,r+1,x+BW-1);const cell=ws.getCell(r,x);
     const dark=n.t==='mgmt'&&!n.blank,fill=dark?'FF0D0D0D':n.t==='op'?'FFF5EFE4':'FFFFFFFF',ink=dark?'FFFFFFFF':'FF0D0D0D',sub=dark?'FFBFBFBF':'FF6B6B6B',gold=dark?'FFBFA46C':'FF8A703F';
-    const rt=[{text:n.title||'',font:{name:dark?'Georgia':'Calibri',bold:!dark,size:11,color:{argb:ink}}}];
-    if(n.name)rt.push({text:'\n'+n.name,font:{name:'Calibri',size:10,color:{argb:sub}}});
+    const rt=[{text:(n.name||n.title||''),font:{name:dark?'Georgia':'Calibri',bold:!dark,size:12,color:{argb:ink}}}];
+    if(n.name)rt.push({text:'\n'+(n.title||''),font:{name:'Calibri',size:9,color:{argb:sub}}});
     if(n.bio)rt.push({text:'\n'+n.bio,font:{name:'Calibri',italic:true,size:9,color:{argb:sub}}});
     (n.people||[]).filter(q=>q.name).forEach(q=>{rt.push({text:'\n'+q.name,font:{name:'Calibri',size:9,color:{argb:ink}}});if(q.bio)rt.push({text:'\n'+q.bio,font:{name:'Calibri',italic:true,size:8,color:{argb:sub}}})});
     if(ppl.length);
