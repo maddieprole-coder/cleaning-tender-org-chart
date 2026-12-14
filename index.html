@@ -150,7 +150,7 @@ body.printing .ppl.cols{width:300px;display:grid;grid-template-columns:1fr 1fr;g
 body.printing .ppl.cols .pp::before{display:none}
 body.printing .wrap{padding:16px 0 0}
 body.printing .sup{margin-top:22px;padding-top:12px}
-body.printing header .swirl{width:300px;right:-90px;opacity:.6}
+body.printing header .swirl{width:260px;right:-80px;top:62px;opacity:.5}
 body.printing .tree{display:inline-block}
 @media print{*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.exitp,.pbar{display:none!important}html,body{background:#fff}header{break-inside:avoid}}
 .tools{gap:8px}
@@ -179,12 +179,12 @@ body.figs .stats{display:flex}
 .startbox button{margin-top:16px;width:100%;height:48px;border:0;background:var(--gold);color:#fff;font:500 16px var(--sans);cursor:pointer}
 .tip{font-size:13px;color:var(--muted);margin:0 0 12px}
 .brand{flex-wrap:wrap;row-gap:10px}
-.client{margin-left:auto;display:flex;align-items:center;gap:14px;position:relative;z-index:1}
+.client{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:7px;position:relative;z-index:1}
 .client:empty{display:none}
-.client small{font:400 10px/1.3 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--gold-l);text-align:right}
+.client small{font:400 10px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--gold-l);text-align:right}
 .client .cn{font:500 24px/1 var(--display);color:#fff;letter-spacing:-.01em}
-.client img{height:46px;width:auto;max-width:190px;object-fit:contain;background:#fff;padding:6px 10px}
-body.printing .client img{height:34px}
+.client img{height:30px;width:auto;max-width:180px;object-fit:contain}
+body.printing .client img{height:22px}
 body.printing .client .cn{font-size:18px}
 .menu .fi{height:auto;padding:8px;font-size:14px}
 /* Key Enviro Solutions portal look */
@@ -200,8 +200,8 @@ body.clean .av.empty,body.printing .av.empty{display:none}
 body{font-weight:300;-webkit-font-smoothing:antialiased}
 b,strong{font-weight:500}
 header{position:relative;overflow:hidden;background:var(--ink);padding-top:0}
-header .swirl{position:absolute;width:min(460px,60vw);right:-130px;top:50%;transform:translateY(-50%);opacity:.75;pointer-events:none}
-@media(max-width:640px){header .swirl{width:300px;right:-150px;opacity:.3}}
+header .swirl{position:absolute;width:min(380px,55vw);right:-110px;top:96px;opacity:.6;pointer-events:none}
+@media(max-width:640px){header .swirl{width:260px;right:-130px;opacity:.3}}
 .brand{position:relative;display:flex;align-items:center;gap:18px;height:84px;margin-bottom:clamp(18px,3vw,36px);border-bottom:1px solid rgba(255,255,255,.12)}
 .brand img{height:40px;width:auto}
 .brand .x{width:1px;height:30px;background:rgba(255,255,255,.3)}
@@ -584,30 +584,103 @@ function drawClient(){
   el.innerHTML=okImg(S.clientLogo)?`<small>Prepared for</small><img src="${S.clientLogo}" alt="${esc(nm||'Client logo')}">`:(nm?`<small>Prepared for</small><span class="cn">${esc(nm)}</span>`:'');
   $('cl-name').value=nm;$('cl-rm').hidden=!okImg(S.clientLogo);
 }
-function logoData(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const h=120,w=Math.max(1,Math.round(im.naturalWidth*h/(im.naturalHeight||1)));const c=document.createElement('canvas');c.width=Math.min(w,600);c.height=h;c.getContext('2d').drawImage(im,0,0,c.width,h);URL.revokeObjectURL(u);res(c.toDataURL('image/png'))};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+function logoData(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{
+  const h=120,w=Math.min(720,Math.max(1,Math.round(im.naturalWidth*h/(im.naturalHeight||1))));const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);
+  /* white logo: dark marks become white, light background becomes clear */
+  const d=x.getImageData(0,0,w,h),p=d.data;let lt=0,dk=0,n=0;
+  for(let i=0;i<p.length;i+=4){if(p[i+3]>200){n++;const v=p[i]+p[i+1]+p[i+2];if(v>690)lt++;else if(v<60)dk++}}
+  const mode=n&&lt/n>.25?'light':n&&dk/n>.6?'dark':'clear';
+  for(let i=0;i<p.length;i+=4){const L=(p[i]*.299+p[i+1]*.587+p[i+2]*.114)/255,a=p[i+3]/255;p[i+3]=Math.round(255*a*(mode==='light'?1-L:mode==='dark'?L:1));p[i]=p[i+1]=p[i+2]=255}
+  x.putImageData(d,0,0);
+  /* trim empty edges */
+  const q=x.getImageData(0,0,w,h).data;let l=w,r=0,t=h,b=0;for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++)if(q[(y*w+xx)*4+3]>20){if(xx<l)l=xx;if(xx>r)r=xx;if(y<t)t=y;if(y>b)b=y}
+  const o=document.createElement('canvas');if(r<l){o.width=w;o.height=h;o.getContext('2d').drawImage(c,0,0)}else{o.width=r-l+1;o.height=b-t+1;o.getContext('2d').drawImage(c,l,t,o.width,o.height,0,0,o.width,o.height)}
+  URL.revokeObjectURL(u);res(o.toDataURL('image/png'))};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
 $('cl-name').addEventListener('input',e=>{S.client=e.target.value.trim();drawClient();save()});
 $('cl-logo').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{snap();S.clientLogo=await logoData(f);drawClient();save();say('Client logo added.')}catch(err){say('That logo could not be read. Try a PNG, JPEG or SVG.')}e.target.value=''});
 $('cl-rm').onclick=()=>{snap();delete S.clientLogo;drawClient();save()};
 drawClient();
-/* Excel export */
-let xlsxP=null;
-function loadXLSX(){if(window.XLSX)return Promise.resolve();return xlsxP||(xlsxP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=res;sc.onerror=()=>{xlsxP=null;rej()};document.head.append(sc)}))}
-function xlsRows(){
-  const out=[],walk=(n,d)=>{out.push([n,d]);kids(n.id).forEach(k=>walk(k,d+1))};
-  walk(root(),0);S.nodes.filter(n=>n.t==='support').forEach(n=>out.push([n,chain(n.id).length-1]));
-  return out;
+/* Excel export: organogram drawn as boxes, plus Roles and People sheets */
+let xlP=null;
+function loadXL(){if(window.ExcelJS)return Promise.resolve();return xlP||(xlP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';sc.onload=res;sc.onerror=()=>{xlP=null;rej()};document.head.append(sc)}))}
+function imgToPng(src,{h=60,bg=null,pad=0,circle=0}={}){return new Promise(res=>{const im=new Image();im.onload=()=>{let w,hh;if(circle){w=hh=circle}else{hh=h;w=Math.max(1,Math.round(im.naturalWidth*h/(im.naturalHeight||1)))}const c=document.createElement('canvas');c.width=w+pad*2;c.height=hh+pad*2;const x=c.getContext('2d');if(bg){x.fillStyle=bg;x.fillRect(0,0,c.width,c.height)}if(circle){x.beginPath();x.arc(c.width/2,c.height/2,circle/2,0,Math.PI*2);x.clip();const m=Math.min(im.naturalWidth,im.naturalHeight);x.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,pad,pad,w,hh)}else x.drawImage(im,pad,pad,w,hh);res({data:c.toDataURL('image/png'),w:c.width,h:c.height})};im.onerror=()=>res(null);im.src=src})}
+function xlsRows(){const out=[],walk=(n,d)=>{out.push([n,d]);kids(n.id).forEach(k=>walk(k,d+1))};walk(root(),0);S.nodes.filter(n=>n.t==='support').forEach(n=>out.push([n,chain(n.id).length-1]));return out}
+async function drawSheet(wb){
+  const ws=wb.addWorksheet('Organogram',{views:[{showGridLines:false}]});
+  const SLOT=6,BW=4,TOP=6,STEP=4,pos={};let slot=0,maxD=0;
+  const place=(n,d)=>{maxD=Math.max(maxD,d);const k=kids(n.id);let x;if(!k.length){x=slot*SLOT;slot++}else{const xs=k.map(c=>place(c,d+1));x=Math.round((xs[0]+xs[xs.length-1])/2)}pos[n.id]={x,d};return x};
+  place(root(),0);
+  const sup=S.nodes.filter(n=>n.t==='support');
+  const treeCols=Math.max(slot*SLOT-2,BW),supCols=sup.length*SLOT-2,COLS=Math.max(treeCols,supCols,30);
+  const off=Math.floor((COLS-treeCols)/2);Object.values(pos).forEach(p=>p.x+=off);
+  const supRow=TOP+(maxD+1)*STEP+1,supOff=Math.floor((COLS-supCols)/2);
+  sup.forEach((n,i)=>pos[n.id]={x:supOff+i*SLOT,d:-1,row:supRow+1});
+  for(let c=1;c<=COLS+1;c++)ws.getColumn(c).width=4.6;
+  const rowOf=n=>pos[n.id].row||TOP+pos[n.id].d*STEP;
+  const B={};const bd=(r,c,side)=>{const k=r+','+c;(B[k]=B[k]||{})[side]={style:'thin',color:{argb:'FF9A9A9A'}}};
+  const all2=[...Object.keys(pos)].map(by).filter(Boolean);
+  /* connectors */
+  all2.filter(n=>n.t!=='support').forEach(n=>{const k=kids(n.id);if(!k.length)return;const r=rowOf(n),pc=pos[n.id].x+BW/2+1;
+    bd(r+2,pc,'left');const cs=k.map(c=>pos[c.id].x+BW/2+1),lo=Math.min(pc,...cs),hi=Math.max(pc,...cs);
+    for(let c=lo;c<hi;c++)bd(r+3,c,'top');cs.forEach(c=>bd(r+3,c,'left'))});
+  Object.entries(B).forEach(([k,v])=>{const[r,c]=k.split(',').map(Number);ws.getCell(r,c).border=v});
+  /* row heights */
+  const lines=n=>{const ppl=(n.people||[]).filter(x=>x.name).length;return Math.ceil((n.title||'').length/20)+(n.name?Math.ceil(n.name.length/22):0)+(below(n.id)?1:0)+(ppl?ppl:(n.n>1?1:0))+(S.showBios&&n.bio?Math.ceil(n.bio.length/24):0)};
+  const levels={};all2.forEach(n=>{const r=rowOf(n);levels[r]=levels[r]||{l:1,ph:false};levels[r].l=Math.max(levels[r].l,lines(n));if(okImg(n.photo))levels[r].ph=true});
+  for(let r=TOP;r<=supRow+3;r++)ws.getRow(r).height=8;
+  Object.entries(levels).forEach(([r,v])=>{r=+r;ws.getRow(r).height=v.ph?46:6;ws.getRow(r+1).height=v.l*14+10;ws.getRow(r+2).height=10;ws.getRow(r+3).height=10});
+  /* boxes */
+  const thin=(st,c)=>({style:st,color:{argb:c}});
+  for(const n of all2){
+    const r=rowOf(n),x=pos[n.id].x+1,lead=below(n.id),ppl=(n.people||[]).filter(q=>q.name).map(q=>q.name);
+    ws.mergeCells(r,x,r+1,x+BW-1);const cell=ws.getCell(r,x);
+    const dark=n.t==='mgmt'&&!n.blank,fill=dark?'FF0D0D0D':n.t==='op'?'FFF5EFE4':'FFFFFFFF',ink=dark?'FFFFFFFF':'FF0D0D0D',sub=dark?'FFBFBFBF':'FF6B6B6B',gold=dark?'FFBFA46C':'FF8A703F';
+    const rt=[{text:n.title||'',font:{name:dark?'Georgia':'Calibri',bold:!dark,size:11,color:{argb:ink}}}];
+    if(n.name)rt.push({text:'\n'+n.name,font:{name:'Calibri',size:10,color:{argb:sub}}});
+    if(S.showBios&&n.bio)rt.push({text:'\n'+n.bio,font:{name:'Calibri',italic:true,size:9,color:{argb:sub}}});
+    if(lead)rt.push({text:`\nLeads ${lead} ${lead===1?'person':'people'}`,font:{name:'Calibri',bold:true,size:9,color:{argb:gold}}});
+    if(ppl.length)rt.push({text:'\n'+ppl.join('\n'),font:{name:'Calibri',size:9,color:{argb:ink}}});
+    else if(n.n>1)rt.push({text:`\n× ${n.n} people`,font:{name:'Calibri',bold:true,size:9,color:{argb:gold}}});
+    cell.value={richText:rt};
+    const st=n.t==='support'||n.blank?'dashed':'thin',bc=n.t==='support'||n.blank?'FFAB8C5A':dark?'FF0D0D0D':n.t==='op'?'FFE8DCC6':'FF0D0D0D';
+    for(let rr=r;rr<=r+1;rr++)for(let cc=x;cc<x+BW;cc++){const c=ws.getCell(rr,cc);c.fill={type:'pattern',pattern:'solid',fgColor:{argb:fill}};c.border={top:thin(st,bc),bottom:thin(st,bc),left:thin(st,bc),right:thin(st,bc)}}
+    cell.alignment={wrapText:true,horizontal:'center',vertical:'bottom'};
+    if(okImg(n.photo)){const im=await imgToPng(n.photo,{circle:84});if(im){const id=wb.addImage({base64:im.data,extension:'png'});ws.addImage(id,{tl:{col:x-1+BW/2-0.6,row:r-1+0.08},ext:{width:42,height:42}})}}
+  }
+  if(sup.length){const c=ws.getCell(supRow,supOff+1);c.value='Support functions';c.font={name:'Georgia',size:12,color:{argb:'FF0D0D0D'}};ws.getRow(supRow).height=20}
+  /* header band */
+  for(let r=1;r<=4;r++){ws.getRow(r).height=r===4?8:22;for(let c=1;c<=COLS+1;c++)if(r<4)ws.getCell(r,c).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0D0D0D'}}}
+  ws.getRow(2).height=30;
+  const t1=ws.getCell(1,8);t1.value='ORGANOGRAM  ·  TENDER SUBMISSION';t1.font={name:'Calibri',size:9,color:{argb:'FFBFA46C'}};
+  const t2=ws.getCell(2,8);t2.value=($('h1').textContent||'').trim();t2.font={name:'Georgia',size:20,color:{argb:'FFFFFFFF'}};t2.alignment={vertical:'middle'};
+  const cn=S.client==null?'Knotel':S.client;
+  const R=COLS+1;
+  if(cn||okImg(S.clientLogo)){const t0=ws.getCell(1,R);t0.value='PREPARED FOR';t0.font={name:'Calibri',size:8,color:{argb:'FFBFA46C'}};t0.alignment={horizontal:'right',vertical:'bottom'}}
+  if(cn&&!okImg(S.clientLogo)){const t3=ws.getCell(2,R);t3.value=cn;t3.font={name:'Georgia',size:16,color:{argb:'FFFFFFFF'}};t3.alignment={horizontal:'right',vertical:'middle'}}
+  const kes=document.querySelector('.brand img');
+  if(kes){const im=await imgToPng(kes.src,{h:90});if(im){const id=wb.addImage({base64:im.data,extension:'png'});ws.addImage(id,{tl:{col:0.4,row:0.35},ext:{width:Math.round(im.w/im.h*50),height:50}})}}
+  if(okImg(S.clientLogo)){const im=await imgToPng(S.clientLogo,{h:80});if(im){const id=wb.addImage({base64:im.data,extension:'png'});const w=Math.min(170,Math.round(im.w/im.h*30));ws.addImage(id,{tl:{col:COLS+1-w/34-0.05,row:1.15},ext:{width:w,height:Math.round(w*im.h/im.w)}})}}
+  const P=PAPER[paper()];
+  ws.pageSetup={paperSize:P[0]===420||P[1]===420?8:9,orientation:P[0]>P[1]?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,margins:{left:.3,right:.3,top:.3,bottom:.3,header:0,footer:0}};
+  ws.pageSetup.printArea=`A1:${ws.getColumn(COLS+1).letter}${(sup.length?supRow+3:TOP+(maxD+1)*STEP)}`;
 }
 async function exportXLS(){
   if(!S.nodes.length){say('Add some roles first.');return}
   say('Preparing the Excel file…');
-  try{await loadXLSX()}catch(e){say('Could not load the Excel tool. Check the internet connection and try again.');return}
-  const roles=xlsRows().map(([n,d])=>({'Level':d+1,'Role':n.title,'Name or team':n.name||'','Reports to':by(n.p)?by(n.p).title:'','Headcount':+n.n||0,'Type':TYPES[n.t]||'','Site':n.site||'','Hours':n.hours||'','Key duties':(n.duties||[]).join('\n'),'Qualifications and training':n.quals||'','People (one name per line)':(n.people||[]).map(x=>x.name).filter(Boolean).join('\n'),'Short bio':n.bio||''}));
-  const ppl=[];xlsRows().forEach(([n])=>(n.people||[]).forEach(x=>{if(x.name)ppl.push({'Role':n.title,'Team':n.name||'','Person':x.name,'Short bio':x.bio||''})}));
-  const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(roles);
-  ws['!cols']=[6,30,22,26,11,13,16,22,44,32,28,44].map(w=>({wch:w}));ws['!autofilter']={ref:ws['!ref']};ws['!freeze']={xSplit:0,ySplit:1};
-  XLSX.utils.book_append_sheet(wb,ws,'Roles');
-  const w2=XLSX.utils.json_to_sheet(ppl.length?ppl:[{'Role':'','Team':'','Person':'','Short bio':''}]);w2['!cols']=[30,24,26,50].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,w2,'People');
-  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  try{await loadXL()}catch(e){say('Could not load the Excel tool. Check the internet connection and try again.');return}
+  const wb=new ExcelJS.Workbook();wb.creator='Key Enviro Solutions';
+  await drawSheet(wb);
+  const head=['Level','Role','Name or team','Reports to','Headcount','Type','Site','Hours','Key duties','Qualifications and training','People (one name per line)','Short bio'];
+  const w1=wb.addWorksheet('Roles',{views:[{state:'frozen',ySplit:1}]});
+  w1.columns=head.map((h,i)=>({header:h,width:[7,30,22,26,11,13,16,22,44,32,28,44][i]}));
+  xlsRows().forEach(([n,d])=>w1.addRow([d+1,n.title,n.name||'',by(n.p)?by(n.p).title:'',+n.n||0,TYPES[n.t]||'',n.site||'',n.hours||'',(n.duties||[]).join('\n'),n.quals||'',(n.people||[]).map(x=>x.name).filter(Boolean).join('\n'),n.bio||'']));
+  w1.getRow(1).font={bold:true};w1.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF5EFE4'}};
+  w1.eachRow((r,i)=>{if(i>1)r.alignment={wrapText:true,vertical:'top'}});w1.autoFilter={from:'A1',to:'L1'};
+  const w2=wb.addWorksheet('People',{views:[{state:'frozen',ySplit:1}]});
+  w2.columns=[{header:'Role',width:30},{header:'Team',width:24},{header:'Person',width:26},{header:'Short bio',width:50}];
+  xlsRows().forEach(([n])=>(n.people||[]).forEach(x=>{if(x.name)w2.addRow([n.title,n.name||'',x.name,x.bio||''])}));
+  w2.getRow(1).font={bold:true};w2.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF5EFE4'}};
+  const buf=await wb.xlsx.writeBuffer();
   const fname='organogram-'+(($('h1').textContent||'').trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-').toLowerCase()||'chart')+'.xlsx';
   if(window.claude&&window.claude.use){
     const dl=await window.claude.use('downloads');

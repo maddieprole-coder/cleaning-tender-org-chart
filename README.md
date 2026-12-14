@@ -43,7 +43,8 @@ Roles with the Support type appear in a separate row with a dotted-line link to 
 - **People:** teams show one small box per person. Click a person to add their name, photo and a short bio.
 - **Photos:** every box has an empty circle. Click it to upload a photo, which is cropped to a circle. Empty circles don't show in Presentation view or when printed.
 - **Client:** the header says "Prepared for Knotel". Change the client name or upload the client's logo under **More**.
-- **Export to Excel** (under More) downloads an .xlsx with a Roles sheet (same columns as the template, plus Level and Short bio) and a People sheet.
+- **Export to Excel** (under More) downloads an .xlsx. The first sheet, Organogram, draws the chart as boxes, with photos, the KES logo and the client logo, set to print on one page. It also has a Roles sheet (same columns as the template, plus Level and Short bio) and a People sheet.
+- **Client logo** (under More): upload the client's logo. It is turned white so it sits cleanly on the black header, like the KES logo.
 - **Bios** can be added to any role or person. **Show bios** puts them on the chart.
 - Every manager's box shows how many people they lead.
 - The main buttons are Start from scratch, Add role, Undo and Print / PDF. Everything else is under **More**.
