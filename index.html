@@ -281,7 +281,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <button id="imp" aria-expanded="false" aria-controls="impbox">Import from spreadsheet</button>
     <button id="pres">Presentation view</button>
     <button id="pp" aria-pressed="true">One box per person</button>
-    <button id="bios" aria-pressed="false">Show bios</button>
     <button id="figs" aria-pressed="false">Show headcount figures</button>
     <label for="cl-name">Client name</label><input id="cl-name" autocomplete="off">
     <label for="cl-logo">Client logo</label><input id="cl-logo" type="file" accept="image/*" class="fi">
@@ -332,7 +331,7 @@ S.nodes.forEach(n=>{if(n.people)n.people=norm(n.people)});
 const okImg=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
 const ICON='<svg viewBox="0 0 24 24" width="55%" height="55%" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg>';
 const av=(u,id,i)=>`<span class="av${okImg(u)?'':' empty'}" data-ph="${esc(id)}"${i!=null?` data-pi="${i}"`:''} title="${okImg(u)?'Change photo':'Add a photo'}">${okImg(u)?`<img alt="" src="${u}">`:ICON}</span>`;
-const showP=()=>S.showPeople!==false,showB=()=>!!S.showBios;
+const showP=()=>S.showPeople!==false,showB=()=>true;
 function load(){
   try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.nodes))return d}catch(e){}
   try{const o=JSON.parse(localStorage.getItem('cleanOrg.v1'));if(o&&Array.isArray(o.nodes)&&o.nodes.length&&!o.nodes.some(n=>n.name==='Helen Ward'||n.name==='Daniel Okafor'))return o}catch(e){}
@@ -353,7 +352,7 @@ const match=n=>(filt==='all'||n.t===filt)&&(!q||(n.title+' '+n.name).toLowerCase
 function card(n,path){
   const k=kids(n.id),open=!collapsed.has(n.id),lead=below(n.id);
   const cls=['node','t-'+n.t,n.blank?'blank':'',n.id===sel?'sel':'',path.has(n.id)?'path':'',match(n)?'':'dim'].join(' ');
-  return `<div class="${cls}"><button class="nb" data-id="${esc(n.id)}">${av(n.photo,n.id)}<b>${esc(n.title)}</b><span>${esc(n.name)}</span>${showB()&&n.bio?`<span class="bio">${esc(n.bio)}</span>`:''}${lead?`<small>Leads ${lead} ${lead===1?'person':'people'}</small>`:''}${n.n>1?`<em>×${esc(n.n)}</em>`:''}</button>${k.length?`<button class="tog" data-tog="${esc(n.id)}" aria-label="${open?'Collapse':'Expand'} ${esc(n.title)}">${open?'−':'+'+below(n.id)}</button>`:''}</div>`;
+  return `<div class="${cls}"><button class="nb" data-id="${esc(n.id)}">${av(n.photo,n.id)}<b>${esc(n.title)}</b><span>${esc(n.name)}</span>${showB()&&n.bio?`<span class="bio">${esc(n.bio)}</span>`:''}${n.n>1?`<em>×${esc(n.n)}</em>`:''}</button>${k.length?`<button class="tog" data-tog="${esc(n.id)}" aria-label="${open?'Collapse':'Expand'} ${esc(n.title)}">${open?'−':'+'+below(n.id)}</button>`:''}</div>`;
 }
 function ppl(n){
   const pe=n.people||[],c=Math.max(+n.n||0,pe.length);
@@ -625,7 +624,7 @@ async function drawSheet(wb){
     for(let c=lo;c<hi;c++)bd(r+3,c,'top');cs.forEach(c=>bd(r+3,c,'left'))});
   Object.entries(B).forEach(([k,v])=>{const[r,c]=k.split(',').map(Number);ws.getCell(r,c).border=v});
   /* row heights */
-  const lines=n=>{const ppl=(n.people||[]).filter(x=>x.name).length;return Math.ceil((n.title||'').length/20)+(n.name?Math.ceil(n.name.length/22):0)+(below(n.id)?1:0)+(ppl?ppl:(n.n>1?1:0))+(S.showBios&&n.bio?Math.ceil(n.bio.length/24):0)};
+  const lines=n=>{const ppl=(n.people||[]).filter(x=>x.name).length;return Math.ceil((n.title||'').length/20)+(n.name?Math.ceil(n.name.length/22):0)+(ppl?ppl+(n.people||[]).filter(x=>x.name&&x.bio).reduce((a,x)=>a+Math.ceil(x.bio.length/24),0):(n.n>1?1:0))+(n.bio?Math.ceil(n.bio.length/24):0)};
   const levels={};all2.forEach(n=>{const r=rowOf(n);levels[r]=levels[r]||{l:1,ph:false};levels[r].l=Math.max(levels[r].l,lines(n));if(okImg(n.photo))levels[r].ph=true});
   for(let r=TOP;r<=supRow+3;r++)ws.getRow(r).height=8;
   Object.entries(levels).forEach(([r,v])=>{r=+r;ws.getRow(r).height=v.ph?46:6;ws.getRow(r+1).height=v.l*14+10;ws.getRow(r+2).height=10;ws.getRow(r+3).height=10});
@@ -637,9 +636,9 @@ async function drawSheet(wb){
     const dark=n.t==='mgmt'&&!n.blank,fill=dark?'FF0D0D0D':n.t==='op'?'FFF5EFE4':'FFFFFFFF',ink=dark?'FFFFFFFF':'FF0D0D0D',sub=dark?'FFBFBFBF':'FF6B6B6B',gold=dark?'FFBFA46C':'FF8A703F';
     const rt=[{text:n.title||'',font:{name:dark?'Georgia':'Calibri',bold:!dark,size:11,color:{argb:ink}}}];
     if(n.name)rt.push({text:'\n'+n.name,font:{name:'Calibri',size:10,color:{argb:sub}}});
-    if(S.showBios&&n.bio)rt.push({text:'\n'+n.bio,font:{name:'Calibri',italic:true,size:9,color:{argb:sub}}});
-    if(lead)rt.push({text:`\nLeads ${lead} ${lead===1?'person':'people'}`,font:{name:'Calibri',bold:true,size:9,color:{argb:gold}}});
-    if(ppl.length)rt.push({text:'\n'+ppl.join('\n'),font:{name:'Calibri',size:9,color:{argb:ink}}});
+    if(n.bio)rt.push({text:'\n'+n.bio,font:{name:'Calibri',italic:true,size:9,color:{argb:sub}}});
+    (n.people||[]).filter(q=>q.name).forEach(q=>{rt.push({text:'\n'+q.name,font:{name:'Calibri',size:9,color:{argb:ink}}});if(q.bio)rt.push({text:'\n'+q.bio,font:{name:'Calibri',italic:true,size:8,color:{argb:sub}}})});
+    if(ppl.length);
     else if(n.n>1)rt.push({text:`\n× ${n.n} people`,font:{name:'Calibri',bold:true,size:9,color:{argb:gold}}});
     cell.value={richText:rt};
     const st=n.t==='support'||n.blank?'dashed':'thin',bc=n.t==='support'||n.blank?'FFAB8C5A':dark?'FF0D0D0D':n.t==='op'?'FFE8DCC6':'FF0D0D0D';
@@ -732,8 +731,7 @@ async function doPrint(){
 }
 $('print').onclick=doPrint;$('printp').onclick=doPrint;
 $('pp').onclick=()=>{S.showPeople=!showP();$('pp').setAttribute('aria-pressed',showP());drawTree();save();fit()};
-$('bios').onclick=()=>{S.showBios=!showB();$('bios').setAttribute('aria-pressed',showB());drawTree();save();fit()};
-$('pp').setAttribute('aria-pressed',showP());$('bios').setAttribute('aria-pressed',showB());
+$('pp').setAttribute('aria-pressed',showP());
 function pres(on){document.body.classList.toggle('clean',on);scrollTo(0,0);if(on){collapsed.clear();drawTree();zoom=1;$('tree').style.zoom=1;fit()}else fit()}
 $('pres').onclick=()=>pres(true);
 $('exitp').onclick=()=>pres(false);
