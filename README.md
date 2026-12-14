@@ -1,6 +1,6 @@
-# Cleaning contract org chart
+# Organogram
 
-An interactive organisation chart for cleaning contract tender bids, in the Key Enviro Solutions portal style. It's a single page, `index.html`, with the logo and swirl built in, and no install or build step.
+An interactive organogram for cleaning contract tender bids, in the Key Enviro Solutions portal style. It's a single page, `index.html`, with the logo and swirl built in, and no install or build step.
 
 ## How to use it
 
@@ -41,7 +41,10 @@ Roles with the Support type appear in a separate row with a dotted-line link to 
 
 - **Drag and drop:** drag a box onto another to change who it reports to, or onto its left or right edge to reorder. The layout snaps back into place, so it always stays tidy. On a phone or tablet, press and hold a box before dragging.
 - **People:** teams show one small box per person. Click a person to add their name, photo and a short bio.
-- **Photos and bios** can be added to any role. **Show bios** puts them on the chart.
+- **Photos:** every box has an empty circle. Click it to upload a photo, which is cropped to a circle. Empty circles don't show in Presentation view or when printed.
+- **Client:** the header says "Prepared for Knotel". Change the client name or upload the client's logo under **More**.
+- **Export to Excel** (under More) downloads an .xlsx with a Roles sheet (same columns as the template, plus Level and Short bio) and a People sheet.
+- **Bios** can be added to any role or person. **Show bios** puts them on the chart.
 - Every manager's box shows how many people they lead.
 - The main buttons are Start from scratch, Add role, Undo and Print / PDF. Everything else is under **More**.
 - **Presentation view** hides the editing controls, for a clean screenshot.
