@@ -655,7 +655,7 @@ function imgToPng(src,{h=60,bg=null,pad=0,circle=0,inv=false}={}){return new Pro
 function xlsRows(){const out=[],walk=(n,d)=>{out.push([n,d]);kids(n.id).forEach(k=>walk(k,d+1))};walk(root(),0);S.nodes.filter(n=>n.t==='support').forEach(n=>out.push([n,chain(n.id).length-1]));return out}
 async function drawSheet(wb){
   const ws=wb.addWorksheet('Organogram',{views:[{showGridLines:false}]});
-  const SLOT=6,BW=4,TOP=6,STEP=4,pos={};let slot=0,maxD=0;
+  const SLOT=7,BW=6,TOP=6,STEP=4,pos={};let slot=0,maxD=0;
   const place=(n,d)=>{maxD=Math.max(maxD,d);const all=kids(n.id),sd=all.filter(c=>c.side),k=all.filter(c=>!c.side);let x;
     if(!k.length){x=Math.round(slot*SLOT)+(sd.length>1?SLOT:0);slot+=1+(sd.length>1?2:sd.length)}
     else{if(k.length<2&&sd.length>1)slot++;const kd=d+(sd.length?2:1),many=k.length>1,xs=k.map((c,i)=>{const g=many&&!c.side?+c.gap||0:0;if(i>0)slot+=g*.5;const v=place(c,kd);if(i===0)slot+=g*.5;return v});x=Math.round((xs[0]+xs[xs.length-1])/2);if(k.length<2&&sd.length)slot++}
@@ -683,10 +683,16 @@ async function drawSheet(wb){
     for(let c=lo;c<hi;c++)bd(r0+3,c,'top');cs.forEach(c=>bd(r0+3,c,'left'))});
   Object.entries(B).forEach(([k,v])=>{const[r,c]=k.split(',').map(Number);ws.getCell(r,c).border=v});
   /* row heights */
-  const lines=n=>{const ppl=(n.people||[]).filter(x=>x.name).length;return Math.ceil((n.title||'').length/20)+(n.name?Math.ceil(n.name.length/22):0)+(ppl?ppl+(n.people||[]).filter(x=>x.name&&x.bio).reduce((a,x)=>a+Math.ceil(x.bio.length/24),0):(n.n>1?1:0))+(n.bio?Math.ceil(n.bio.length/24):0)};
-  const levels={};all2.forEach(n=>{const r=rowOf(n);levels[r]=levels[r]||{l:1,ph:false};levels[r].l=Math.max(levels[r].l,lines(n));if(okImg(n.photo))levels[r].ph=true});
-  for(let r=TOP;r<=supRow+3;r++)ws.getRow(r).height=8;
-  Object.entries(levels).forEach(([r,v])=>{r=+r;ws.getRow(r).height=v.ph?46:6;ws.getRow(r+1).height=v.l*14+10;ws.getRow(r+2).height=10;ws.getRow(r+3).height=10});
+  let K=1;
+  const lines=n=>{const ppl=(n.people||[]).filter(x=>x.name).length;return Math.ceil((n.title||'').length/(20*BW/4/K))+(n.name?Math.ceil(n.name.length/(22*BW/4/K)):0)+(ppl?ppl+(n.people||[]).filter(x=>x.name&&x.bio).reduce((a,x)=>a+Math.ceil(x.bio.length/(24*BW/4/K)),0):(n.n>1?1:0))+(n.bio?Math.ceil(n.bio.length/(24*BW/4/K)):0)};
+  let levels;
+  const setRows=()=>{levels={};all2.forEach(n=>{const r=rowOf(n);levels[r]=levels[r]||{l:1,ph:false};levels[r].l=Math.max(levels[r].l,lines(n));if(okImg(n.photo))levels[r].ph=true});
+    for(let r=TOP;r<=supRow+3;r++)ws.getRow(r).height=8;
+    Object.entries(levels).forEach(([r,v])=>{r=+r;ws.getRow(r).height=v.ph?46*K:6;ws.getRow(r+1).height=v.l*14*K+10;ws.getRow(r+2).height=10;ws.getRow(r+3).height=10})};
+  setRows();
+  /* scale text, photos and boxes together so the chart fills the page shape */
+  {const P0=PAPER[paper()],last=sup.length?supRow+3:TOP+(maxD+1)*STEP;let H=98;for(let r=TOP;r<=last;r++)H+=(ws.getRow(r).height||15)*4/3;
+   const tgt=(COLS+1)*CPX*(P0[1]-16)/(P0[0]-16);K=Math.max(1.3,Math.min(1.7,1.3*Math.sqrt(tgt/H)));setRows()}
   /* boxes */
   const phs=[];
   const thin=(st,c)=>({style:st,color:{argb:c}});
@@ -694,32 +700,33 @@ async function drawSheet(wb){
     const r=rowOf(n),x=pos[n.id].x+1,lead=below(n.id),ppl=(n.people||[]).filter(q=>q.name).map(q=>q.name);
     const hasPh=okImg(n.photo);if(hasPh){ws.mergeCells(r,x,r,x+BW-1);ws.mergeCells(r+1,x,r+1,x+BW-1)}else ws.mergeCells(r,x,r+1,x+BW-1);const cell=ws.getCell(hasPh?r+1:r,x);
     const dark=n.t==='mgmt'&&!n.blank,fill=dark?'FF0D0D0D':n.t==='op'?'FFF5EFE4':'FFFFFFFF',ink=dark?'FFFFFFFF':'FF0D0D0D',sub=dark?'FFBFBFBF':'FF6B6B6B',gold=dark?'FFBFA46C':'FF8A703F';
-    const rt=[{text:(n.name||n.title||''),font:{name:dark?'Georgia':'Calibri',bold:!dark,size:12,color:{argb:ink}}}];
-    if(n.name)rt.push({text:'\n'+(n.title||''),font:{name:'Calibri',size:9,color:{argb:sub}}});
-    if(n.bio)rt.push({text:'\n'+n.bio,font:{name:'Calibri',italic:true,size:9,color:{argb:sub}}});
-    (n.people||[]).filter(q=>q.name).forEach(q=>{rt.push({text:'\n'+q.name,font:{name:'Calibri',size:9,color:{argb:ink}}});if(q.bio)rt.push({text:'\n'+q.bio,font:{name:'Calibri',italic:true,size:8,color:{argb:sub}}})});
+    const rt=[{text:(n.name||n.title||''),font:{name:dark?'Georgia':'Calibri',bold:!dark,size:Math.round(12*K),color:{argb:ink}}}];
+    if(n.name)rt.push({text:'\n'+(n.title||''),font:{name:'Calibri',size:Math.round(9*K),color:{argb:sub}}});
+    if(n.bio)rt.push({text:'\n'+n.bio,font:{name:'Calibri',italic:true,size:Math.round(9*K),color:{argb:sub}}});
+    (n.people||[]).filter(q=>q.name).forEach(q=>{rt.push({text:'\n'+q.name,font:{name:'Calibri',size:Math.round(9*K),color:{argb:ink}}});if(q.bio)rt.push({text:'\n'+q.bio,font:{name:'Calibri',italic:true,size:Math.round(8*K),color:{argb:sub}}})});
     if(ppl.length);
-    else if(n.n>1)rt.push({text:`\n× ${n.n} people`,font:{name:'Calibri',bold:true,size:9,color:{argb:gold}}});
+    else if(n.n>1)rt.push({text:`\n× ${n.n} people`,font:{name:'Calibri',bold:true,size:Math.round(9*K),color:{argb:gold}}});
     cell.value={richText:rt};
     const st='thin',bc=n.t==='op'&&!n.blank?'FFE8DCC6':'FF0D0D0D';
     for(let rr=r;rr<=r+1;rr++)for(let cc=x;cc<x+BW;cc++){const c=ws.getCell(rr,cc),e=thin(st,bc),bo={left:e,right:e,top:e,bottom:e};if(hasPh){if(rr===r)delete bo.bottom;else delete bo.top}c.fill={type:'pattern',pattern:'solid',fgColor:{argb:fill}};c.border=bo}
     cell.alignment={wrapText:true,horizontal:'center',vertical:hasPh?'top':'middle'};
     if(okImg(n.photo))phs.push({n,x,r});
   }
-  if(sup.length){const c=ws.getCell(supRow,supOff+1);c.value='Support functions';c.font={name:'Georgia',size:12,color:{argb:'FF0D0D0D'}};ws.getRow(supRow).height=20}
+  if(sup.length){const c=ws.getCell(supRow,supOff+1);c.value='Support functions';c.font={name:'Georgia',size:Math.round(12*K),color:{argb:'FF0D0D0D'}};ws.getRow(supRow).height=20*K}
   /* header: black bar with KES logo and title; client logo (or name) on white to the right */
+  const hs=Math.max(1,Math.min(2.2,(COLS+1)*CPX/1300));
   const cn=S.client==null?'Knotel':S.client;let cl=null,LC=0;
-  if(okImg(S.clientLogo)){const im=await imgToPng(S.clientLogo,{h:96,inv:logoInv()});if(im){cl={im,w:Math.min(260,Math.round(im.w/im.h*48))};LC=Math.ceil(cl.w/CPX)+2}}
+  if(okImg(S.clientLogo)){const im=await imgToPng(S.clientLogo,{h:96,inv:logoInv()});if(im){cl={im,w:Math.min(260*hs,Math.round(im.w/im.h*48*hs))};LC=Math.ceil(cl.w/CPX)+2}}
   else if(cn)LC=Math.ceil(cn.length*0.75)+2;
   const LAST=Math.max(COLS+1,16+LC),BE=LAST-LC;
   for(let c=COLS+2;c<=LAST;c++)ws.getColumn(c).width=4.6;
-  ws.getRow(1).height=16;ws.getRow(2).height=34;ws.getRow(3).height=16;ws.getRow(4).height=10;
+  ws.getRow(1).height=16*hs;ws.getRow(2).height=34*hs;ws.getRow(3).height=16*hs;ws.getRow(4).height=10*hs;
   for(let r=1;r<=3;r++)for(let c=1;c<=BE;c++)ws.getCell(r,c).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0D0D0D'}};
-  const t2=ws.getCell(2,6);t2.value=($('h1').textContent||'').trim();t2.font={name:'Georgia',size:15,color:{argb:'FFFFFFFF'}};t2.alignment={vertical:'middle'};
+  const t2=ws.getCell(2,Math.round(6*hs));t2.value=($('h1').textContent||'').trim();t2.font={name:'Georgia',size:Math.round(15*hs),color:{argb:'FFFFFFFF'}};t2.alignment={vertical:'middle'};
   const kes=document.querySelector('.hd .kes');
-  if(kes){const im=await imgToPng(kes.src,{h:88});if(im){const id=wb.addImage({base64:im.data,extension:'png'});ws.addImage(id,{tl:{nativeCol:0,nativeColOff:16*EMU,nativeRow:1,nativeRowOff:1*EMU},ext:{width:Math.round(im.w/im.h*44),height:44}})}}
+  if(kes){const im=await imgToPng(kes.src,{h:88});if(im){const id=wb.addImage({base64:im.data,extension:'png'});ws.addImage(id,{tl:{nativeCol:0,nativeColOff:16*EMU,nativeRow:1,nativeRowOff:1*EMU},ext:{width:Math.round(im.w/im.h*44*hs),height:Math.round(44*hs)}})}}
   if(cl){const id=wb.addImage({base64:cl.im.data,extension:'png'});ws.addImage(id,{tl:{nativeCol:BE+1,nativeColOff:0,nativeRow:1,nativeRowOff:0},ext:{width:cl.w,height:Math.round(cl.w*cl.im.h/cl.im.w)}})}
-  else if(cn){const t3=ws.getCell(2,BE+2);t3.value=cn;t3.font={name:'Georgia',bold:true,size:20,color:{argb:'FF0D0D0D'}};t3.alignment={vertical:'middle'}}
+  else if(cn){const t3=ws.getCell(2,BE+2);t3.value=cn;t3.font={name:'Georgia',bold:true,size:Math.round(20*hs),color:{argb:'FF0D0D0D'}};t3.alignment={vertical:'middle'}}
   const P=PAPER[paper()];
   /* stretch downwards so the chart fills the page shape instead of leaving the bottom empty */
   {const lastRow=sup.length?supRow+3:TOP+(maxD+1)*STEP,px=r=>(ws.getRow(r).height||15)*4/3;
@@ -728,14 +735,14 @@ async function drawSheet(wb){
    const lv=Object.keys(levels).map(Number).sort((a,b)=>a-b);
    if(extra>20&&lv.length){
      const deep=lv[lv.length-1],tRows=lv.map(r=>r+1),cRows=lv.filter(r=>r!==deep||sup.length).flatMap(r=>[r+2,r+3]);
-     const pRows=lv.filter(r=>levels[r].ph);pRows.forEach(r=>{ws.getRow(r).height=Math.min(84,ws.getRow(r).height+extra*.3/pRows.length*.75)});
-     let tx=extra*.3;tRows.forEach(r=>{const h=ws.getRow(r).height,add=Math.min(h*1.2,tx/tRows.length*.75);ws.getRow(r).height=h+add});
+     const boxW=BW*CPX*.75,pRows=lv.filter(r=>levels[r].ph);pRows.forEach(r=>{const room=boxW-ws.getRow(r+1).height;ws.getRow(r).height=Math.max(ws.getRow(r).height,Math.min(84,room,ws.getRow(r).height+extra*.3/pRows.length*.75))});
+     let tx=0;tRows.forEach(r=>{const h=ws.getRow(r).height,add=Math.min(h*1.2,tx/tRows.length*.75);ws.getRow(r).height=h+add});
      let used=tRows.reduce((t,r)=>t,0);
      H=0;for(let r=1;r<=lastRow;r++)H+=px(r);const left=target-H;
      if(left>0&&cRows.length){const each=Math.min(400,left/cRows.length*.75);cRows.forEach(r=>ws.getRow(r).height=Math.min(409,ws.getRow(r).height+each))}
    }}
   for(const {n,x,r} of phs){const im=await imgToPng(n.photo,{circle:200});if(!im)continue;
-    const rp=ws.getRow(r).height*4/3,sz=Math.round(Math.max(36,Math.min(rp-8,BW*CPX-24))),st=(x-1)*CPX+BW*CPX/2-sz/2,nc=Math.floor(st/CPX);
+    const rp=ws.getRow(r).height*4/3,sz=Math.round(Math.max(36,Math.min(rp-8,BW*CPX-16))),st=(x-1)*CPX+BW*CPX/2-sz/2,nc=Math.floor(st/CPX);
     const id=wb.addImage({base64:im.data,extension:'png'});ws.addImage(id,{tl:{nativeCol:nc,nativeColOff:Math.round(st-nc*CPX)*EMU,nativeRow:r-1,nativeRowOff:Math.round(Math.max(3,(rp-sz)/2))*EMU},ext:{width:sz,height:sz}})}
   ws.pageSetup={paperSize:P[0]===420||P[1]===420?8:9,orientation:P[0]>P[1]?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,margins:{left:.3,right:.3,top:.3,bottom:.3,header:0,footer:0}};
   ws.pageSetup.printArea=`A1:${ws.getColumn(LAST).letter}${(sup.length?supRow+3:TOP+(maxD+1)*STEP)}`;
