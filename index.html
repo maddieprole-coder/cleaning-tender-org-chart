@@ -676,7 +676,7 @@ async function drawSheet(wb){
   const thin=(st,c)=>({style:st,color:{argb:c}});
   for(const n of all2){
     const r=rowOf(n),x=pos[n.id].x+1,lead=below(n.id),ppl=(n.people||[]).filter(q=>q.name).map(q=>q.name);
-    ws.mergeCells(r,x,r+1,x+BW-1);const cell=ws.getCell(r,x);
+    const hasPh=okImg(n.photo);if(hasPh){ws.mergeCells(r,x,r,x+BW-1);ws.mergeCells(r+1,x,r+1,x+BW-1)}else ws.mergeCells(r,x,r+1,x+BW-1);const cell=ws.getCell(hasPh?r+1:r,x);
     const dark=n.t==='mgmt'&&!n.blank,fill=dark?'FF0D0D0D':n.t==='op'?'FFF5EFE4':'FFFFFFFF',ink=dark?'FFFFFFFF':'FF0D0D0D',sub=dark?'FFBFBFBF':'FF6B6B6B',gold=dark?'FFBFA46C':'FF8A703F';
     const rt=[{text:(n.name||n.title||''),font:{name:dark?'Georgia':'Calibri',bold:!dark,size:12,color:{argb:ink}}}];
     if(n.name)rt.push({text:'\n'+(n.title||''),font:{name:'Calibri',size:9,color:{argb:sub}}});
@@ -686,8 +686,8 @@ async function drawSheet(wb){
     else if(n.n>1)rt.push({text:`\n× ${n.n} people`,font:{name:'Calibri',bold:true,size:9,color:{argb:gold}}});
     cell.value={richText:rt};
     const st=n.t==='support'||n.blank?'dashed':'thin',bc=n.t==='support'||n.blank?'FFAB8C5A':dark?'FF0D0D0D':n.t==='op'?'FFE8DCC6':'FF0D0D0D';
-    for(let rr=r;rr<=r+1;rr++)for(let cc=x;cc<x+BW;cc++){const c=ws.getCell(rr,cc);c.fill={type:'pattern',pattern:'solid',fgColor:{argb:fill}};c.border={top:thin(st,bc),bottom:thin(st,bc),left:thin(st,bc),right:thin(st,bc)}}
-    cell.alignment={wrapText:true,horizontal:'center',vertical:'bottom'};
+    for(let rr=r;rr<=r+1;rr++)for(let cc=x;cc<x+BW;cc++){const c=ws.getCell(rr,cc),e=thin(st,bc),bo={left:e,right:e,top:e,bottom:e};if(hasPh){if(rr===r)delete bo.bottom;else delete bo.top}c.fill={type:'pattern',pattern:'solid',fgColor:{argb:fill}};c.border=bo}
+    cell.alignment={wrapText:true,horizontal:'center',vertical:hasPh?'top':'middle'};
     if(okImg(n.photo)){const im=await imgToPng(n.photo,{circle:84});if(im){const id=wb.addImage({base64:im.data,extension:'png'});ws.addImage(id,{tl:{col:x-1+BW/2-0.6,row:r-1+0.08},ext:{width:42,height:42}})}}
   }
   for(const n of all2){if(!apart(n)||!n.site)continue;const t=[n,...desc(n.id).map(by)].filter(q=>q&&pos[q.id]&&q.t!=='support');
