@@ -688,7 +688,7 @@ async function drawSheet(wb){
   let levels;
   const setRows=()=>{levels={};all2.forEach(n=>{const r=rowOf(n);levels[r]=levels[r]||{l:1,ph:false};levels[r].l=Math.max(levels[r].l,lines(n));if(okImg(n.photo))levels[r].ph=true});
     for(let r=TOP;r<=supRow+3;r++)ws.getRow(r).height=8;
-    Object.entries(levels).forEach(([r,v])=>{r=+r;ws.getRow(r).height=v.ph?46*K:6;ws.getRow(r+1).height=v.l*14*K+10;ws.getRow(r+2).height=10;ws.getRow(r+3).height=10})};
+    Object.entries(levels).forEach(([r,v])=>{r=+r;const ph=v.ph?46*K:6;ws.getRow(r).height=ph;ws.getRow(r+1).height=Math.max(v.l*14*K+10,BW*CPX*.75*.62-ph);ws.getRow(r+2).height=10;ws.getRow(r+3).height=10})};
   setRows();
   /* scale text, photos and boxes together so the chart fills the page shape */
   {const P0=PAPER[paper()],last=sup.length?supRow+3:TOP+(maxD+1)*STEP;let H=98;for(let r=TOP;r<=last;r++)H+=(ws.getRow(r).height||15)*4/3;
