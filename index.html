@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cleaning contract org chart</title>
-<meta name="claude:search" content="An interactive organisation chart for a cleaning services contract, made for a tender bid. Paste rows from a spreadsheet to build it, then click any role to edit the name, headcount, site, hours, duties and qualifications, add or remove roles, see the escalation path and copy the structure as text. Deep blue header with fresh aqua role cards, like a staffing structure diagram or management hierarchy.">
+<meta name="claude:search" content="An interactive organisation chart for a cleaning services contract, made for a tender bid. Paste rows from a spreadsheet to build it, drag boxes to change reporting lines with the layout snapping tidy, use a clean presentation view, and click any role to edit the name, headcount, site, hours, duties and qualifications, add or remove roles, see the escalation path and copy the structure as text. Deep blue header with fresh aqua role cards, like a staffing structure diagram or management hierarchy.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -50,6 +50,24 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 360px}
 .nb{position:relative;width:172px;min-height:78px;padding:10px 12px;border-radius:12px;border:2px solid var(--teal);background:var(--bg);text-align:center}
 .nb b{display:block;font:600 15px/1.2 Outfit,sans-serif}
 .nb span{display:block;font-size:13px;opacity:.8;margin-top:3px}
+.nb small{display:inline-block;margin-top:6px;font:600 13px/1 Inter,sans-serif;padding:4px 8px;border-radius:99px;background:light-dark(#e3f6f4,#123c44);color:var(--ink)}
+.ppl{width:172px;margin:12px auto 0;padding-left:16px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:6px;text-align:left}
+.pp{position:relative;display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.3;padding:6px 9px;border-radius:8px;background:var(--bg);border:1.5px solid var(--teal);cursor:pointer}
+.pp::before{content:'';position:absolute;left:-17px;top:18px;width:15px;border-top:2px solid var(--line)}
+.pp.tbc{border-style:dashed;opacity:.75}
+.pp.on{outline:3px solid var(--acc);outline-offset:2px}
+.pp b{font-weight:600;display:block}
+.pp .bio{margin-top:3px}
+.av{width:52px;height:52px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 6px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.pp .av{width:28px;height:28px;margin:0;flex:none;border:0}
+.bio{display:block;font-size:13px;line-height:1.35;opacity:.85;margin-top:6px}
+.sc{display:flex;flex-direction:column;align-items:center}
+#pp[aria-pressed=true],#bios[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ph{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ph img{width:64px;height:64px;border-radius:50%;object-fit:cover}
+.ph input[type=file]{height:auto;padding:8px;font-size:15px}
+.back{margin-bottom:10px}
+.t-mgmt .nb small{background:rgba(255,255,255,.16);color:#fff}
 .nb em{position:absolute;top:-11px;right:-9px;background:var(--acc);color:#1d1600;font:700 13px/1 Outfit,sans-serif;font-style:normal;border-radius:99px;padding:5px 9px}
 .t-mgmt .nb{background:var(--deep);border-color:var(--deep);color:#fff}
 .t-op .nb{background:var(--aqua);border-color:transparent}
@@ -85,13 +103,31 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 360px}
 .imp .go{background:var(--deep);border-color:var(--deep);color:#fff;font-weight:600}
 #impmsg{margin-top:10px;font-size:15px}
 #impmsg ul{margin:4px 0 0;padding-left:20px}
+#h1{outline:none;border-radius:6px}#h1:focus-visible,#h1:hover{box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.nb{touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}
+.drag-src{opacity:.35}
+.ghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-50%) rotate(-2deg);box-shadow:0 14px 30px rgba(0,0,0,.25);border-radius:12px;opacity:.95}
+.ghost .tog{display:none}
+.drop-on .nb{outline:3px dashed var(--acc);outline-offset:5px;background:light-dark(#fff6d6,#3b3210)}
+.drop-on.t-mgmt .nb{background:#16507d}
+.drop-before .nb{box-shadow:-8px 0 0 -2px var(--acc)}
+.drop-after .nb{box-shadow:8px 0 0 -2px var(--acc)}
+.dragging,.dragging *{cursor:grabbing!important}
+.exitp{display:none}
+body.clean .tools,body.clean .panel,body.clean .note,body.clean #impbox,body.clean .tog,body.clean .hint{display:none!important}
+body.clean main{grid-template-columns:minmax(0,1fr)}
+body.clean .wrap{height:auto;overflow:visible}
+body.clean .node.dim{opacity:1}
+body.clean .sel .nb,body.clean .pp.on{outline:0}body.clean .path .nb{box-shadow:none}
+body.clean .exitp{display:block;position:fixed;right:16px;bottom:16px;z-index:40;height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--acc);color:#1d1600;font-weight:600;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+@media print{body.clean .exitp{display:none}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}.nb,.nb em{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media(prefers-reduced-motion:reduce){.node{transition:none}}
 </style>
 </head>
 <body>
 <header class="band">
-  <h1>Cleaning contract organisation chart</h1>
-  <p>Who runs the contract, who the client calls, and how issues escalate. Click any role to edit it, add people under it or move it.</p>
+  <h1 id="h1" contenteditable="true" spellcheck="true" aria-label="Chart title, click to edit">Cleaning contract organisation chart</h1>
+  <p class="hint">Click a box to fill in its details. Drag a box onto another to change who it reports to, or onto its left or right edge to reorder. The chart snaps back into a tidy layout.</p>
   <div class="stats" id="stats"></div>
 </header>
 
@@ -103,9 +139,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 360px}
     <button id="zout" aria-label="Zoom out">−</button>
     <button id="zfit">Fit</button>
     <button id="zin" aria-label="Zoom in">+</button>
+    <button id="addr">Add role</button>
     <button id="undo">Undo</button>
     <button id="imp" aria-expanded="false" aria-controls="impbox">Import from spreadsheet</button>
     <button id="copy">Copy as text</button>
+    <button id="pp" aria-pressed="true">One box per person</button>
+    <button id="bios" aria-pressed="false">Show bios</button>
+    <button id="pres">Presentation view</button>
     <button id="reset">Reset sample</button>
   </div>
   <span id="msg" role="status"></span>
@@ -124,11 +164,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 360px}
   <div id="impmsg" role="status"></div>
 </section>
 
+<button id="exitp" class="exitp">Back to editing</button>
 <main>
   <div class="wrap" id="wrap"><div class="tree" id="tree"></div></div>
   <aside class="panel" id="panel"></aside>
 </main>
 <div class="band note">Sample names, sites and figures: replace them with your own. Edits save in this browser only. To build it from the filled-in template, use Import from spreadsheet.
+  Dashed person boxes have no name yet: click one to add a name, photo and bio.
   <details><summary>Show the structure as text</summary><textarea id="out" readonly aria-label="Structure as text"></textarea></details>
 </div>
 
@@ -160,8 +202,14 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S=load(),sel='cm',filt='all',q='',zoom=1,hist=[],typing=false;
 const collapsed=new Set(S.collapsed||[]);
+let selP=null;
+const norm=a=>(a||[]).map(x=>typeof x==='string'?{name:x}:x).filter(x=>x&&typeof x==='object');
+S.nodes.forEach(n=>{if(n.people)n.people=norm(n.people)});
+const okImg=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
+const av=u=>okImg(u)?`<img class="av" alt="" src="${u}">`:'';
+const showP=()=>S.showPeople!==false,showB=()=>!!S.showBios;
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.nodes)&&d.nodes.length)return d}catch(e){}return{nodes:structuredClone(SAMPLE),collapsed:[]}}
-function save(){S.collapsed=[...collapsed];try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){S.collapsed=[...collapsed];try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){say&&say('Could not save: too many large photos for this browser')}}
 function snap(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()}
 const by=id=>S.nodes.find(n=>n.id===id);
 const root=()=>S.nodes.find(n=>!n.p)||S.nodes[0];
@@ -173,17 +221,26 @@ const below=id=>desc(id).reduce((s,i)=>s+(+by(i).n||0),0);
 const match=n=>(filt==='all'||n.t===filt)&&(!q||(n.title+' '+n.name).toLowerCase().includes(q));
 
 function card(n,path){
-  const k=kids(n.id),open=!collapsed.has(n.id);
+  const k=kids(n.id),open=!collapsed.has(n.id),lead=below(n.id);
   const cls=['node','t-'+n.t,n.id===sel?'sel':'',path.has(n.id)?'path':'',match(n)?'':'dim'].join(' ');
-  return `<div class="${cls}"><button class="nb" data-id="${esc(n.id)}"><b>${esc(n.title)}</b><span>${esc(n.name)}</span>${n.n>1?`<em>×${esc(n.n)}</em>`:''}</button>${k.length?`<button class="tog" data-tog="${esc(n.id)}" aria-label="${open?'Collapse':'Expand'} ${esc(n.title)}">${open?'−':'+'+below(n.id)}</button>`:''}</div>`;
+  return `<div class="${cls}"><button class="nb" data-id="${esc(n.id)}">${av(n.photo)}<b>${esc(n.title)}</b><span>${esc(n.name)}</span>${showB()&&n.bio?`<span class="bio">${esc(n.bio)}</span>`:''}${lead?`<small>Leads ${lead} ${lead===1?'person':'people'}</small>`:''}${n.n>1?`<em>×${esc(n.n)}</em>`:''}</button>${k.length?`<button class="tog" data-tog="${esc(n.id)}" aria-label="${open?'Collapse':'Expand'} ${esc(n.title)}">${open?'−':'+'+below(n.id)}</button>`:''}</div>`;
 }
-function li(n,path){const k=kids(n.id);return `<li>${card(n,path)}${k.length&&!collapsed.has(n.id)?`<ul>${k.map(c=>li(c,path)).join('')}</ul>`:''}</li>`}
+function ppl(n){
+  const pe=n.people||[],c=Math.max(+n.n||0,pe.length);
+  if(!showP()||!(n.t==='op'||n.t==='support')||(c<2&&!pe.length))return '';
+  const MAX=40,L=Math.min(c,MAX);let h='';
+  for(let i=0;i<L;i++){const x=pe[i]||{},on=selP&&selP.id===n.id&&selP.i===i;
+    h+=`<div class="pp${x.name?'':' tbc'}${on?' on':''}" data-sel="${esc(n.id)}" data-pi="${i}">${av(x.photo)}<div><b>${esc(x.name||`${n.t==='op'?'Operative':'Position'} ${i+1}`)}</b>${showB()&&x.bio?`<span class="bio">${esc(x.bio)}</span>`:''}</div></div>`}
+  if(c>MAX)h+=`<div class="pp tbc" data-sel="${esc(n.id)}">+${c-MAX} more</div>`;
+  return `<div class="ppl ${match(n)?'':'dim'}">${h}</div>`;
+}
+function li(n,path){const k=kids(n.id);return `<li>${card(n,path)}${ppl(n)}${k.length&&!collapsed.has(n.id)?`<ul>${k.map(c=>li(c,path)).join('')}</ul>`:''}</li>`}
 
 function drawTree(){
   const path=new Set(chain(sel).map(n=>n.id));
   const sup=S.nodes.filter(n=>n.t==='support');
   const cm=sup[0]?by(sup[0].p):null;
-  $('tree').innerHTML=`<ul>${li(root(),path)}</ul>`+(sup.length?`<section class="sup"><h2>Support functions</h2><p>Dotted-line support to the ${esc(cm?cm.title:'contract')}</p><div>${sup.map(n=>card(n,path)).join('')}</div></section>`:'');
+  $('tree').innerHTML=`<ul>${li(root(),path)}</ul>`+(sup.length?`<section class="sup"><h2>Support functions</h2><p>Dotted-line support to the ${esc(cm?cm.title:'contract')}</p><div>${sup.map(n=>`<div class="sc">${card(n,path)}${ppl(n)}</div>`).join('')}</div></section>`:'');
   $('tree').style.zoom=zoom;
 }
 function drawStats(){
@@ -195,6 +252,15 @@ function drawStats(){
 function drawChips(){$('chips').innerHTML=Object.entries(TYPES).map(([k,v])=>`<button class="chip" data-f="${k}" aria-pressed="${filt===k}">${v}</button>`).join('')}
 function drawPanel(){
   const n=by(sel);if(!n){$('panel').innerHTML='';return}
+  if(selP&&selP.id===n.id){
+    const x=(n.people||[])[selP.i]||{};
+    $('panel').innerHTML=`<button class="back" id="backr">← ${esc(n.title)}</button>
+    <h2>${esc(x.name||'New person')}</h2>
+    <label for="p-name">Name</label><input id="p-name" data-pk="name" value="${esc(x.name)}">
+    <label for="p-photo">Photo</label><div class="ph">${okImg(x.photo)?`<img alt="" src="${x.photo}"><button id="p-rm">Remove photo</button>`:''}<input id="p-photo" type="file" accept="image/*" data-photo="p"></div>
+    <label for="p-bio">Short bio</label><textarea id="p-bio" data-pk="bio" placeholder="One or two lines: experience, training, what they do on this contract">${esc(x.bio)}</textarea>`;
+    return;
+  }
   const bad=new Set([n.id,...desc(n.id)]);
   const opts=S.nodes.filter(o=>!bad.has(o.id)&&o.t!=='op');
   const esc2=chain(n.id).reverse().map(c=>`<i>${esc(c.title)}</i>`).reverse().join(' → ');
@@ -203,17 +269,21 @@ function drawPanel(){
   <label for="f-title">Role</label><input id="f-title" data-k="title" value="${esc(n.title)}">
   <div class="row2"><div><label for="f-name">Name or team</label><input id="f-name" data-k="name" value="${esc(n.name)}"></div>
   <div><label for="f-n">Headcount</label><input id="f-n" data-k="n" type="number" min="0" inputmode="numeric" value="${esc(n.n)}"></div></div>
+  <label for="f-photo">Photo</label><div class="ph">${okImg(n.photo)?`<img alt="" src="${n.photo}"><button id="f-rm">Remove photo</button>`:''}<input id="f-photo" type="file" accept="image/*" data-photo="r"></div>
+  <label for="f-bio">Short bio</label><textarea id="f-bio" data-k="bio" placeholder="One or two lines: experience, qualifications, role on this contract">${esc(n.bio)}</textarea>
+  <label for="f-people">People in this role, one name per line</label><textarea id="f-people" data-k="people" placeholder="Optional. Headcount updates to match.">${esc((n.people||[]).map(x=>x.name||'').join('\n'))}</textarea>
   <label for="f-site">Site</label><input id="f-site" data-k="site" value="${esc(n.site)}">
   <label for="f-hours">Hours</label><input id="f-hours" data-k="hours" value="${esc(n.hours)}">
   <label for="f-duties">Key duties, one per line</label><textarea id="f-duties" data-k="duties">${esc((n.duties||[]).join('\n'))}</textarea>
   <label for="f-quals">Qualifications and training</label><input id="f-quals" data-k="quals" value="${esc(n.quals)}">
   <label for="f-t">Type</label><select id="f-t" data-s="t">${Object.entries(TYPES).filter(([k])=>k!=='all').map(([k,v])=>`<option value="${k}"${n.t===k?' selected':''}>${v}</option>`).join('')}</select>
   ${n.p?`<label for="f-p">Reports to</label><select id="f-p" data-s="p">${opts.map(o=>`<option value="${esc(o.id)}"${n.p===o.id?' selected':''}>${esc(o.title)}, ${esc(o.name)}</option>`).join('')}</select>`:''}
-  <div class="acts"><button id="add">Add a role under this</button>${n.p?'<button id="del" class="del">Delete role</button>':''}</div>`;
+  <div class="acts"><button id="add">Add a role under this</button>${n.p?'<button id="mvl" aria-label="Move left">← Move</button><button id="mvr" aria-label="Move right">Move →</button><button id="del" class="del">Delete role</button>':''}</div>`;
 }
 function outline(){
   const line=(n,d)=>`${'  '.repeat(d)}${d?'- ':''}${n.title}: ${n.name}${n.n>1?` (×${n.n})`:''}${n.hours?` | ${n.hours}`:''}`;
-  const walk=(n,d)=>[line(n,d),...kids(n.id).flatMap(k=>walk(k,d+1))];
+  const ppl=(n,d)=>(n.people||[]).filter(x=>x.name).map(x=>`${'  '.repeat(d+1)}  · ${x.name}${x.bio?` (${x.bio})`:''}`);
+  const walk=(n,d)=>[line(n,d),...ppl(n,d),...kids(n.id).flatMap(k=>walk(k,d+1))];
   const sup=S.nodes.filter(n=>n.t==='support');
   return [...walk(root(),0),...(sup.length?['','Support functions:',...sup.map(n=>line(n,1))]:[])].join('\n');
 }
@@ -222,40 +292,129 @@ function say(t){$('msg').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>
 function fit(){const w=$('wrap').clientWidth-40;$('tree').style.zoom=1;const tw=$('tree').scrollWidth;zoom=Math.max(.4,Math.min(1,w/tw));$('tree').style.zoom=zoom}
 
 $('tree').addEventListener('click',e=>{
+  if(dragJust){dragJust=false;return}
   const t=e.target.closest('[data-tog]');
   if(t){const id=t.dataset.tog;collapsed.has(id)?collapsed.delete(id):collapsed.add(id);drawTree();save();return}
+  const pb=e.target.closest('[data-sel]');
+  if(pb){sel=pb.dataset.sel;selP=pb.dataset.pi!=null?{id:sel,i:+pb.dataset.pi}:null;drawTree();drawPanel();if(innerWidth<=900)$('panel').scrollIntoView({behavior:'smooth',block:'start'});return}
   const b=e.target.closest('[data-id]');
-  if(b){sel=b.dataset.id;drawTree();drawPanel();if(innerWidth<=900)$('panel').scrollIntoView({behavior:'smooth',block:'start'})}
+  if(b){sel=b.dataset.id;selP=null;drawTree();drawPanel();if(innerWidth<=900)$('panel').scrollIntoView({behavior:'smooth',block:'start'})}
 });
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;drawChips();drawTree()}});
 $('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();drawTree()});
 $('panel').addEventListener('input',e=>{
+  const pk=e.target.dataset.pk;
+  if(pk){if(!typing){snap();typing=true}const n=by(sel);n.people=n.people||[];while(n.people.length<=selP.i)n.people.push({});
+    n.people[selP.i][pk]=e.target.value;if(pk==='name')$('panel').querySelector('h2').textContent=e.target.value||'New person';
+    if(n.people.length>(+n.n||0))n.n=n.people.length;drawStats();drawTree();$('out').value=outline();save();return}
   const k=e.target.dataset.k;if(!k)return;
   if(!typing){snap();typing=true}
   const n=by(sel),v=e.target.value;
-  n[k]=k==='duties'?v.split('\n').map(s=>s.trim()).filter(Boolean):k==='n'?Math.max(0,parseInt(v)||0):v;
+  if(k==='people'){const old=n.people||[];n.people=v.split('\n').map(s=>s.trim()).filter(Boolean).map((nm,i)=>({...(old[i]||{}),name:nm}));if(n.people.length){n.n=n.people.length;$('f-n').value=n.n}}
+  else n[k]=k==='duties'?v.split('\n').map(s=>s.trim()).filter(Boolean):k==='n'?Math.max(0,parseInt(v)||0):v;
   if(k==='title')$('panel').querySelector('h2').textContent=v;
   drawStats();drawTree();$('out').value=outline();save();
 });
 $('panel').addEventListener('focusout',()=>{typing=false});
-$('panel').addEventListener('change',e=>{
+async function shrink(f){
+  const img=await createImageBitmap(f),m=Math.min(img.width,img.height),c=document.createElement('canvas');
+  c.width=c.height=160;c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,160,160);return c.toDataURL('image/jpeg',.82);
+}
+$('panel').addEventListener('change',async e=>{
+  const ph=e.target.dataset.photo;
+  if(ph){const f=e.target.files[0];if(!f)return;let u;try{u=await shrink(f)}catch(err){say('That photo could not be read. Try a JPEG or PNG.');return}
+    snap();const n=by(sel);if(ph==='r')n.photo=u;else{n.people=n.people||[];while(n.people.length<=selP.i)n.people.push({});n.people[selP.i].photo=u;if(n.people.length>(+n.n||0))n.n=n.people.length}
+    all();return}
   const s=e.target.dataset.s;if(!s)return;
   snap();by(sel)[s]=e.target.value;all();
 });
 $('panel').addEventListener('click',e=>{
-  if(e.target.id==='add'){
-    snap();const p=by(sel),id='n'+Date.now().toString(36);
-    const t=p.t==='mgmt'?'sup':'op';
-    S.nodes.push({id,p:p.t==='op'?p.p:p.id,t,title:t==='sup'?'Site Supervisor':'Cleaning operatives',name:'New',n:1,hours:'',duties:[],quals:''});
-    collapsed.delete(p.id);sel=id;all();$('f-title').focus();$('f-title').select();
-  }
+  if(e.target.id==='add')addRole();
+  if(e.target.id==='backr'){selP=null;drawTree();drawPanel()}
+  if(e.target.id==='f-rm'){snap();delete by(sel).photo;all()}
+  if(e.target.id==='p-rm'){snap();delete by(sel).people[selP.i].photo;all()}
+  if(e.target.id==='mvl'||e.target.id==='mvr')shift(e.target.id==='mvl'?-1:1);
   if(e.target.id==='del'){
     snap();const n=by(sel);
     S.nodes.forEach(c=>{if(c.p===n.id)c.p=n.p});
     S.nodes=S.nodes.filter(c=>c.id!==n.id);sel=n.p;all();say('Role deleted. Undo brings it back.');
   }
 });
-$('undo').onclick=()=>{if(!hist.length){say('Nothing to undo');return}S=JSON.parse(hist.pop());if(!by(sel))sel=root().id;all();say('Undone')};
+function addRole(){
+  snap();const p=by(sel)||root(),id='n'+Date.now().toString(36);
+  const par=p.t==='op'||p.t==='support'?by(p.p)||root():p,t=par.t==='mgmt'?'sup':'op';
+  S.nodes.push({id,p:par.id,t,title:t==='sup'?'Site Supervisor':'Cleaning operatives',name:'New',n:1,hours:'',duties:[],quals:''});
+  collapsed.delete(par.id);sel=id;all();$('f-title').focus();$('f-title').select();
+}
+function shift(d){
+  const n=by(sel),sib=S.nodes.filter(x=>x.p===n.p&&(x.t==='support')===(n.t==='support')),i=sib.indexOf(n),o=sib[i+d];
+  if(!o){say(d<0?'Already first':'Already last');return}
+  snap();const a=S.nodes.indexOf(n),b=S.nodes.indexOf(o);S.nodes[a]=o;S.nodes[b]=n;all();
+}
+/* drag and drop: drops change reporting line or order, layout stays automatic */
+let drag=null,dragJust=false;
+function zoneOf(x,y){
+  const el=document.elementFromPoint(x,y),b=el&&el.closest('.nb');
+  if(!b||!drag)return null;const t=by(b.dataset.id);if(!t||t.id===drag.id)return null;
+  const r=b.getBoundingClientRect(),f=(x-r.left)/r.width;
+  let z=f<.25?'before':f>.75?'after':'on';
+  if(z!=='on'&&!t.p)z='on';
+  if(desc(drag.id).includes(t.id))return null;
+  if(z==='on'&&t.t==='support')return drag.n0.t==='support'?{t,z:f<.5?'before':'after',b}:null;
+  if(z==='on'&&t.t==='op'&&drag.n0.t!=='op')return null;
+  return{t,z,b};
+}
+function clearMarks(){document.querySelectorAll('.drop-on,.drop-before,.drop-after').forEach(e=>e.classList.remove('drop-on','drop-before','drop-after'))}
+function startDrag(){
+  const src=drag.el.closest('.node');src.classList.add('drag-src');
+  const g=src.cloneNode(true);g.classList.remove('sel','path','dim','drag-src');g.classList.add('ghost');g.style.zoom=zoom;document.body.append(g);
+  drag.g=g;drag.on=true;document.body.classList.add('dragging');
+}
+function moveDrag(x,y){
+  drag.g.style.left=x/zoom+'px';drag.g.style.top=y/zoom+'px';
+  const w=$('wrap').getBoundingClientRect(),m=50;
+  if(y<w.top+m)$('wrap').scrollTop-=12;else if(y>w.bottom-m)$('wrap').scrollTop+=12;
+  if(x<w.left+m)$('wrap').scrollLeft-=12;else if(x>w.right-m)$('wrap').scrollLeft+=12;
+  clearMarks();const z=zoneOf(x,y);drag.z=z;
+  if(z)z.b.closest('.node').classList.add('drop-'+z.z);
+}
+function endDrag(){
+  clearMarks();document.body.classList.remove('dragging');drag.g&&drag.g.remove();
+  document.querySelectorAll('.drag-src').forEach(e=>e.classList.remove('drag-src'));
+  const z=drag.z,n=by(drag.id);drag=null;dragJust=true;setTimeout(()=>dragJust=false,50);
+  if(!z){drawTree();return}
+  snap();
+  if(z.z==='on'){n.p=z.t.id;collapsed.delete(z.t.id);S.nodes.splice(S.nodes.indexOf(n),1);S.nodes.push(n);say(`${n.title} now reports to ${z.t.title}`)}
+  else{n.p=z.t.p;S.nodes.splice(S.nodes.indexOf(n),1);const i=S.nodes.indexOf(z.t);S.nodes.splice(z.z==='before'?i:i+1,0,n);say(`Moved ${n.title}`)}
+  sel=n.id;all();
+}
+$('tree').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.nb');if(!b||e.button>0)return;
+  const n=by(b.dataset.id);if(!n||!n.p)return;
+  drag={id:n.id,n0:n,el:b,x:e.clientX,y:e.clientY,on:false,touch:e.pointerType!=='mouse',pid:e.pointerId};
+  if(drag.touch)drag.timer=setTimeout(()=>{if(drag&&!drag.on){startDrag();moveDrag(drag.x,drag.y);navigator.vibrate?.(15)}},350);
+});
+addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.pid)return;
+  const far=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6;
+  if(!drag.on){if(drag.touch){if(far){clearTimeout(drag.timer);drag=null}return}if(!far)return;startDrag()}
+  moveDrag(e.clientX,e.clientY);
+});
+addEventListener('pointerup',e=>{if(!drag)return;clearTimeout(drag.timer);if(drag.on)endDrag();else drag=null});
+addEventListener('pointercancel',()=>{if(!drag)return;clearTimeout(drag.timer);if(drag.on){drag.z=null;endDrag()}else drag=null});
+addEventListener('touchmove',e=>{if(drag&&drag.on)e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&drag&&drag.on){drag.z=null;endDrag()}});
+$('addr').onclick=addRole;
+$('pp').onclick=()=>{S.showPeople=!showP();$('pp').setAttribute('aria-pressed',showP());drawTree();save();fit()};
+$('bios').onclick=()=>{S.showBios=!showB();$('bios').setAttribute('aria-pressed',showB());drawTree();save();fit()};
+$('pp').setAttribute('aria-pressed',showP());$('bios').setAttribute('aria-pressed',showB());
+function pres(on){document.body.classList.toggle('clean',on);if(on){collapsed.clear();drawTree();zoom=1;$('tree').style.zoom=1;fit()}else fit()}
+$('pres').onclick=()=>pres(true);
+$('exitp').onclick=()=>pres(false);
+$('h1').addEventListener('input',()=>{S.heading=$('h1').textContent.trim();save()});
+$('h1').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('h1').blur()}});
+if(S.heading)$('h1').textContent=S.heading;
+$('undo').onclick=()=>{if(!hist.length){say('Nothing to undo');return}S=JSON.parse(hist.pop());selP=null;if(!by(sel))sel=root().id;all();say('Undone')};
 $('reset').onclick=()=>{snap();S={nodes:structuredClone(SAMPLE),collapsed:[]};collapsed.clear();sel='cm';all();fit();say('Sample restored. Undo to get yours back.')};
 $('copy').onclick=async()=>{const t=outline();try{await navigator.clipboard.writeText(t);say('Copied')}catch(e){const d=document.querySelector('details');d.open=true;$('out').select();say('Select the text below to copy it')}};
 $('zin').onclick=()=>{zoom=Math.min(1.6,zoom+.1);$('tree').style.zoom=zoom};
@@ -272,7 +431,7 @@ function tsv(t){
   if(cell||row.length){row.push(cell);rows.push(row)}
   return rows.filter(r=>r.some(c=>c.trim()));
 }
-const COLS={title:/^role/i,name:/^name/i,rep:/^reports/i,n:/^head/i,t:/^type/i,site:/^site/i,hours:/^hours/i,duties:/^key|^dut/i,quals:/^qual/i};
+const COLS={title:/^role/i,name:/^name/i,rep:/^reports/i,n:/^head/i,t:/^type/i,site:/^site/i,hours:/^hours/i,duties:/^key|^dut/i,quals:/^qual/i,people:/^people/i};
 const TMAP={management:'mgmt',supervision:'sup',operatives:'op',operative:'op',support:'support'};
 function importRows(text){
   const rows=tsv(text),warn=[];
@@ -282,8 +441,8 @@ function importRows(text){
   if(idx.title==null)return{err:'Could not find the Role column. Copy the header row too.'};
   const g=(r,k)=>idx[k]==null?'':(r[idx[k]]||'').trim();
   const nodes=rows.filter(r=>g(r,'title')).map((r,i)=>{
-    const n=parseInt(g(r,'n')),ty=TMAP[g(r,'t').toLowerCase()];
-    return{id:'r'+i,p:null,rep:g(r,'rep'),t:ty||(n>1?'op':'sup'),title:g(r,'title'),name:g(r,'name'),n:isNaN(n)?1:n,site:g(r,'site'),hours:g(r,'hours'),duties:g(r,'duties').split('\n').map(s=>s.replace(/^[-•*]\s*/,'').trim()).filter(Boolean),quals:g(r,'quals')}});
+    const n=parseInt(g(r,'n'))||(g(r,'people')?g(r,'people').split('\n').filter(s=>s.trim()).length:NaN),ty=TMAP[g(r,'t').toLowerCase()];
+    return{id:'r'+i,p:null,rep:g(r,'rep'),t:ty||(n>1?'op':'sup'),title:g(r,'title'),name:g(r,'name'),n:isNaN(n)?1:n,site:g(r,'site'),hours:g(r,'hours'),duties:g(r,'duties').split('\n').map(s=>s.replace(/^[-•*]\s*/,'').trim()).filter(Boolean),quals:g(r,'quals'),people:g(r,'people').split('\n').map(s=>s.replace(/^[-•*]\s*/,'').trim()).filter(Boolean).map(name=>({name}))}});
   if(!nodes.length)return{err:'No roles found in what was pasted.'};
   const key=s=>s.toLowerCase().replace(/\s+/g,' ').trim(),seen={};
   nodes.forEach(n=>{const k=key(n.title);if(seen[k])warn.push(`There are two roles called "${n.title}". People reporting to it are linked to the first one, so give each a different name, such as "Site Supervisor, Depot".`);else seen[k]=n});
@@ -303,7 +462,7 @@ $('impx').onclick=()=>showImp(false);
 $('build').onclick=()=>{
   const r=importRows($('paste').value),m=$('impmsg');
   if(r.err){m.textContent=r.err;return}
-  snap();S={nodes:r.nodes,collapsed:[]};collapsed.clear();sel=r.nodes[0].id;all();fit();
+  snap();S={nodes:r.nodes,collapsed:[],heading:S.heading};collapsed.clear();sel=r.nodes[0].id;all();fit();
   const total=r.nodes.reduce((s,n)=>s+(+n.n||0),0);
   m.innerHTML=`<b>Chart built: ${r.nodes.length} roles, ${total} people.</b>`+(r.warn.length?` Check these in the spreadsheet:<ul>${r.warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:' Everything linked up.');
 };

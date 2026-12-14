@@ -23,13 +23,21 @@ The chart builds the reporting lines from the **Reports to** column. That column
 | Hours | Optional |
 | Key duties | One per line |
 | Qualifications and training | Optional |
+| People | Optional. One name per line; the chart shows a box for each person |
 
 Roles with the Support type appear in a separate row with a dotted-line link to the contract.
 
 ## On the page
 
-- Click any role to edit it, add a role under it, move it or delete it.
+- **Drag and drop:** drag a box onto another to change who it reports to, or onto its left or right edge to reorder. The layout snaps back into place, so it always stays tidy. On a phone or tablet, press and hold a box before dragging.
+- **People:** teams show one small box per person. Click a person to add their name, photo and a short bio.
+- **Photos and bios** can be added to any role. **Show bios** puts them on the chart.
+- Every manager's box shows how many people they lead.
+- **Presentation view** hides the editing controls, for a screenshot or printing to PDF for the tender document.
+- Click the title to rename it, for example "Proposed structure for [client]".
+
+- Click any role to edit it, add a role under it or delete it.
 - The selected role shows its escalation path up to the top.
 - The figures at the top show total headcount, operatives, supervisors and the supervisor-to-operative ratio.
 - **Copy as text** gives an outline you can paste into a tender document.
-- Edits are saved in the browser you make them in. The spreadsheet stays the main copy.
+- Edits, photos included, are saved in the browser you make them in. The spreadsheet stays the main copy.
