@@ -35,7 +35,6 @@ Roles with the Support type appear in a separate row with a dotted-line link to 
 - Every manager's box shows how many people they lead.
 - **Presentation view** hides the editing controls, for a screenshot or printing to PDF for the tender document.
 - Click the title to rename it, for example "Proposed structure for [client]".
-
 - Click any role to edit it, add a role under it or delete it.
 - The selected role shows its escalation path up to the top.
 - The figures at the top show total headcount, operatives, supervisors and the supervisor-to-operative ratio.
