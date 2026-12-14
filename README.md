@@ -4,9 +4,11 @@ An interactive organisation chart for cleaning contract tender bids, in the Key 
 
 ## How to use it
 
-### Start from scratch
+### Start from the top
 
-1. Press **Start from scratch** and enter who is at the top, e.g. Account Director and their name.
+The chart starts empty.
+
+1. Enter who is at the top, e.g. Account Director and their name. (**Start from scratch** clears the chart to begin again; Undo brings it back.)
 2. The page asks how many people report directly to that role. Enter a number and press **Add boxes underneath**.
 3. Click each new dashed box, fill it in, and say how many report to it. Repeat down the chart.
 
@@ -41,11 +43,12 @@ Roles with the Support type appear in a separate row with a dotted-line link to 
 - **People:** teams show one small box per person. Click a person to add their name, photo and a short bio.
 - **Photos and bios** can be added to any role. **Show bios** puts them on the chart.
 - Every manager's box shows how many people they lead.
+- The main buttons are Start from scratch, Add role, Undo and Print / PDF. Everything else is under **More**.
 - **Presentation view** hides the editing controls, for a clean screenshot.
 - **Print / PDF** fits the whole chart on one page (A4 landscape, A3 landscape or A4 portrait). In the Claude page it downloads a print-ready file that opens the print window; choose Save as PDF there for a PDF. Opened straight from this repository, it prints directly.
 - Click the title to rename it, for example "Proposed structure for [client]".
 - Click any role to edit it, add a role under it or delete it.
 - The selected role shows its escalation path up to the top.
-- The figures at the top show total headcount, operatives, supervisors and the supervisor-to-operative ratio.
+- **Show headcount figures** (under More) adds total headcount, operatives, supervisors and the supervisor-to-operative ratio to the header and the printout.
 - **Copy as text** gives an outline you can paste into a tender document.
 - Edits, photos included, are saved in the browser you make them in. The spreadsheet stays the main copy.
