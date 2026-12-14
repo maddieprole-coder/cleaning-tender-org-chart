@@ -178,7 +178,12 @@ body.printing .tree{display:inline-block}
 .menu button{width:100%;text-align:left;justify-content:flex-start}
 .menu label{font-size:13px;font-weight:500;margin-top:6px}
 .menu select,.menu input{width:100%;height:44px;border:1px solid var(--line);border-radius:0;font:300 16px var(--sans);padding:0 10px;background:#fff;color:var(--ink)}
-.zm{display:grid;grid-template-columns:44px 1fr 44px;gap:6px}.zm button{text-align:center}
+.stage{position:relative;min-width:0}
+.zbar{position:absolute;right:18px;top:14px;z-index:5;display:flex;align-items:center;background:#fff;border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.zbar button{height:40px;min-width:40px;padding:0 12px;border:0;background:#fff;font:400 18px/1 var(--sans);cursor:pointer;color:var(--ink)}
+.zbar button:hover{background:var(--gold-soft)}#zfit{font-size:13px;border-left:1px solid var(--line)}
+.zbar output{min-width:52px;text-align:center;font:400 13px var(--sans);color:var(--muted)}
+body.clean .zbar,body.printing .zbar{display:none}
 header{padding-bottom:clamp(18px,2.5vw,28px)}
 h1{font-size:clamp(28px,3.4vw,42px)}
 .stats{display:none}
@@ -300,7 +305,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <button id="cl-rm" hidden>Remove client logo</button>
     <label for="paper">Paper size</label><select id="paper"><option value="a4l">A4 landscape</option><option value="a3l">A3 landscape</option><option value="a4p">A4 portrait</option></select>
     <label for="q">Find a role or name</label><input id="q" type="search">
-    <div class="zm"><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit to screen</button><button id="zin" aria-label="Zoom in">+</button></div>
     <button id="xls">Export to Excel</button>
     <button id="copy">Copy as text</button>
     <div id="chips" hidden></div>
@@ -323,7 +327,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div class="exitp"><button id="printp">Print / PDF</button><button id="exitp">Back to editing</button></div>
 <input type="file" id="phin" accept="image/*" hidden>
 <main>
-  <div class="wrap" id="wrap"><div class="tree" id="tree"></div></div>
+  <div class="stage"><div class="wrap" id="wrap"><div class="tree" id="tree"></div></div><div class="zbar" role="group" aria-label="Zoom"><button id="zout" aria-label="Zoom out">−</button><output id="zpc">100%</output><button id="zin" aria-label="Zoom in">+</button><button id="zfit">Fit</button></div></div>
   <aside class="panel" id="panel"></aside>
 </main>
 <div class="band note">
@@ -457,7 +461,8 @@ function outline(){if(!S.nodes.length)return '';
 }
 function all(){if(typeof drawClient==='function'&&$('client'))try{drawClient()}catch(e){}drawStats();drawChips();drawTree();drawPanel();$('out').value=outline();save()}
 function say(t){$('msg').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('msg').textContent='',2500)}
-function fit(){if(!S.nodes.length){zoom=1;return}const w=$('wrap').clientWidth-40;$('tree').style.zoom=1;const tw=$('tree').scrollWidth;zoom=Math.max(.4,Math.min(1,w/tw));$('tree').style.zoom=zoom}
+function setZoom(z){zoom=Math.round(Math.max(.2,Math.min(2,z))*100)/100;$('tree').style.zoom=zoom;const o=$('zpc');if(o)o.textContent=Math.round(zoom*100)+'%'}
+function fit(){if(!S.nodes.length){setZoom(1);return}const w=$('wrap').clientWidth-40;$('tree').style.zoom=1;const tw=$('tree').scrollWidth;setZoom(Math.max(.2,Math.min(1,w/tw)))}
 
 $('tree').addEventListener('submit',e=>{
   if(e.target.id!=='es')return;e.preventDefault();
@@ -752,7 +757,7 @@ addEventListener('beforeprint',()=>{if(pre||!S.nodes.length)return;pre={c:docume
 addEventListener('afterprint',()=>{if(!pre)return;document.body.className=pre.c;document.body.style.width='';$('tree').removeAttribute('style');$('wrap').removeAttribute('style');zoom=pre.z;$('tree').style.zoom=zoom;pre=null});
 function printDoc(){
   const P=PAPER[paper()],d=document.documentElement.cloneNode(true);
-  d.querySelectorAll('script,.tools,.panel,.note,#impbox,#freshbox,.exitp,.tog').forEach(e=>e.remove());
+  d.querySelectorAll('script,.tools,.panel,.note,#impbox,#freshbox,.exitp,.tog,.zbar').forEach(e=>e.remove());
   d.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
   const b=d.querySelector('body');b.className='clean printing'+(S.showFigs?' figs':'');b.removeAttribute('style');
   b.insertAdjacentHTML('afterbegin','<div class="pbar" style="font:400 14px Poppins,sans-serif;padding:10px 16px;background:#f5efe4;display:flex;gap:12px;align-items:center;justify-content:space-between">Print-ready organogram. In the print window, choose Save as PDF to make a PDF.<button onclick="print()" style="height:40px;padding:0 16px;border:0;background:#ab8c5a;color:#fff;font:500 14px Poppins,sans-serif;cursor:pointer">Print / Save as PDF</button></div>');
@@ -783,8 +788,9 @@ if(S.heading)$('h1').textContent=S.heading;
 $('undo').onclick=()=>{if(!hist.length){say('Nothing to undo');return}S=JSON.parse(hist.pop());selP=null;if(!by(sel))sel=S.nodes.length?root().id:null;all();say('Undone')};
 
 $('copy').onclick=async()=>{const t=outline();try{await navigator.clipboard.writeText(t);say('Copied')}catch(e){const d=document.querySelector('details');d.open=true;$('out').select();say('Select the text below to copy it')}};
-$('zin').onclick=()=>{zoom=Math.min(1.6,zoom+.1);$('tree').style.zoom=zoom};
-$('zout').onclick=()=>{zoom=Math.max(.3,zoom-.1);$('tree').style.zoom=zoom};
+$('zin').onclick=()=>setZoom(zoom+.1);
+$('zout').onclick=()=>setZoom(zoom-.1);
+$('wrap').addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();setZoom(zoom*(e.deltaY<0?1.1:1/1.1))},{passive:false});
 $('zfit').onclick=fit;
 function tsv(t){
   const rows=[];let row=[],cell='',q=false;t=t.replace(/\r\n?/g,'\n');
