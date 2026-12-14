@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cleaning contract org chart</title>
+<meta name="claude:search" content="An interactive organisation chart for a cleaning services contract, made for a tender bid. Paste rows from a spreadsheet to build it, then click any role to edit the name, headcount, site, hours, duties and qualifications, add or remove roles, see the escalation path and copy the structure as text. Deep blue header with fresh aqua role cards, like a staffing structure diagram or management hierarchy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#071a26);--ink:light-dark(#0b2233,#e8f2f7);--deep:light-dark(#0a3d62,#0c3352);--aqua:light-dark(#d6f3f0,#113f47);--teal:light-dark(#139a93,#3cc6c0);--acc:#ffc93c;--line:light-dark(#9db6c6,#3d5d72);--soft:light-dark(#eef6f8,#0c2433)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+header{background:var(--deep);color:#fff;padding-top:clamp(22px,3vw,40px);padding-bottom:clamp(20px,2.5vw,32px)}
+h1{font:700 clamp(30px,4.4vw,48px)/1.05 Outfit,sans-serif;margin:0 0 8px}
+header p{margin:0;max-width:62ch;opacity:.88}
+.stats{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:22px}
+.stats div{display:flex;flex-direction:column}
+.stats b{font:700 clamp(28px,3.4vw,40px)/1 Outfit,sans-serif}
+.stats b.hi{color:var(--acc)}
+.stats span{font-size:14px;opacity:.85}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.tools input{font:16px Inter,sans-serif;height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:220px}
+button{font:500 15px Inter,sans-serif;cursor:pointer;color:var(--ink)}
+.tools button,.panel button{height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grp{display:flex;gap:6px;flex-wrap:wrap}
+.sp{flex:1}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.tools input{width:100%}}
+.wrap{overflow:auto;height:clamp(440px,72vh,860px);padding:28px 20px 40px;background:var(--bg)}
+.tree{width:max-content;margin:0 auto}
+.tree ul{display:flex;justify-content:center;margin:0;padding:26px 0 0;position:relative}
+.tree>ul{padding-top:0}
+.tree li{list-style:none;position:relative;padding:26px 7px 0;text-align:center}
+.tree>ul>li{padding-top:0}
+.tree li::before,.tree li::after{content:'';position:absolute;top:0;right:50%;width:50%;height:26px;border-top:2px solid var(--line)}
+.tree li::after{right:auto;left:50%;border-left:2px solid var(--line)}
+.tree li:only-child::before,.tree li:only-child::after{display:none}
+.tree li:only-child{padding-top:0}
+.tree li:first-child::before,.tree li:last-child::after{border:0}
+.tree li:last-child::before{border-right:2px solid var(--line);border-radius:0 8px 0 0}
+.tree li:first-child::after{border-radius:8px 0 0 0}
+.tree ul ul::before{content:'';position:absolute;top:0;left:50%;height:26px;border-left:2px solid var(--line)}
+.node{position:relative;display:inline-block;transition:opacity .2s}
+.nb{position:relative;width:172px;min-height:78px;padding:10px 12px;border-radius:12px;border:2px solid var(--teal);background:var(--bg);text-align:center}
+.nb b{display:block;font:600 15px/1.2 Outfit,sans-serif}
+.nb span{display:block;font-size:13px;opacity:.8;margin-top:3px}
+.nb em{position:absolute;top:-11px;right:-9px;background:var(--acc);color:#1d1600;font:700 13px/1 Outfit,sans-serif;font-style:normal;border-radius:99px;padding:5px 9px}
+.t-mgmt .nb{background:var(--deep);border-color:var(--deep);color:#fff}
+.t-op .nb{background:var(--aqua);border-color:transparent}
+.t-support .nb{border-style:dashed;border-color:#d9a400}
+.path .nb{box-shadow:0 0 0 3px var(--acc)}
+.sel .nb{outline:3px solid var(--acc);outline-offset:4px}
+.dim{opacity:.28}
+.tog{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);height:26px;min-width:30px;padding:0 9px;border-radius:99px;border:2px solid var(--line);background:var(--bg);font:600 13px Inter,sans-serif;z-index:1}
+.sup{margin-top:46px;padding-top:20px;border-top:2px dashed var(--line);text-align:center}
+.sup h2,.panel h2{font:600 18px/1.2 Outfit,sans-serif;margin:0 0 4px}
+.sup p{margin:0 0 16px;font-size:14px;opacity:.75}
+.sup div{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+.panel{background:var(--soft);padding:22px 20px 28px;border-left:1px solid var(--line);overflow:auto;max-height:clamp(440px,72vh,860px)}
+@media(max-width:900px){.panel{border-left:0;border-top:1px solid var(--line);max-height:none}}
+.panel label{display:block;font-size:14px;font-weight:600;margin:14px 0 5px}
+.panel input,.panel select,.panel textarea{width:100%;font:16px/1.4 Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.panel input,.panel select{height:44px;padding-block:0}
+.panel textarea{min-height:110px;resize:vertical}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px}
+.esc{margin:6px 0 0;font-size:14px}
+.esc i{font-style:normal;background:var(--acc);color:#1d1600;border-radius:6px;padding:1px 6px;margin:2px 0;display:inline-block}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.acts .del{border-color:#c0392b;color:#c0392b}
+.note{font-size:13px;opacity:.75;padding-top:10px;padding-bottom:24px}
+#out{width:100%;min-height:160px;font:14px/1.5 ui-monospace,monospace;margin-top:8px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
+#msg{font-size:14px;font-weight:600}
+.imp{background:var(--soft);border-bottom:1px solid var(--line);padding-top:20px;padding-bottom:22px}
+.imp h2{font:600 20px/1.2 Outfit,sans-serif;margin:0 0 6px}
+.imp ol{margin:0 0 12px;padding-left:22px;max-width:70ch}
+.imp label{display:block;font-weight:600;font-size:14px;margin-bottom:5px}
+.imp textarea{width:100%;min-height:150px;font:14px/1.4 ui-monospace,monospace;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.imp button{height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg)}
+.imp .go{background:var(--deep);border-color:var(--deep);color:#fff;font-weight:600}
+#impmsg{margin-top:10px;font-size:15px}
+#impmsg ul{margin:4px 0 0;padding-left:20px}
+@media(prefers-reduced-motion:reduce){.node{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Cleaning contract organisation chart</h1>
+  <p>Who runs the contract, who the client calls, and how issues escalate. Click any role to edit it, add people under it or move it.</p>
+  <div class="stats" id="stats"></div>
+</header>
+
+<div class="tools band">
+  <input id="q" type="search" placeholder="Find a role or name" aria-label="Find a role or name">
+  <div class="grp" id="chips"></div>
+  <span class="sp"></span>
+  <div class="grp">
+    <button id="zout" aria-label="Zoom out">−</button>
+    <button id="zfit">Fit</button>
+    <button id="zin" aria-label="Zoom in">+</button>
+    <button id="undo">Undo</button>
+    <button id="imp" aria-expanded="false" aria-controls="impbox">Import from spreadsheet</button>
+    <button id="copy">Copy as text</button>
+    <button id="reset">Reset sample</button>
+  </div>
+  <span id="msg" role="status"></span>
+</div>
+
+<section class="band imp" id="impbox" hidden>
+  <h2>Build the chart from the spreadsheet</h2>
+  <ol>
+    <li>Open the Roles tab of the filled-in spreadsheet.</li>
+    <li>Select the whole table, header row included, and copy it (Ctrl+C, or Cmd+C on a Mac).</li>
+    <li>Paste it below and press Build chart. Undo puts the old chart back.</li>
+  </ol>
+  <label for="paste">Rows from the Roles tab</label>
+  <textarea id="paste" placeholder="Paste here"></textarea>
+  <div class="acts"><button id="build" class="go">Build chart</button><button id="impx">Close</button></div>
+  <div id="impmsg" role="status"></div>
+</section>
+
+<main>
+  <div class="wrap" id="wrap"><div class="tree" id="tree"></div></div>
+  <aside class="panel" id="panel"></aside>
+</main>
+<div class="band note">Sample names, sites and figures: replace them with your own. Edits save in this browser only. To build it from the filled-in template, use Import from spreadsheet.
+  <details><summary>Show the structure as text</summary><textarea id="out" readonly aria-label="Structure as text"></textarea></details>
+</div>
+
+<script>
+{
+const SAMPLE=[
+{id:'ad',p:null,t:'mgmt',title:'Account Director',name:'Helen Ward',n:1,hours:'Quarterly reviews, on call for escalations',duties:['Executive sponsor for the contract','Leads quarterly business reviews with the client','Final escalation point'],quals:'BICSc Management, 15 years in FM'},
+{id:'cm',p:'ad',t:'mgmt',title:'Contract Manager',name:'Daniel Okafor',n:1,hours:'Mon–Fri 08:00–17:00',duties:['Single point of contact for the client','Monthly KPI report and contract meeting','Budget, staffing and mobilisation'],quals:'IOSH Managing Safely, BICSc Supervisor'},
+{id:'an',p:'cm',t:'sup',title:'Area Supervisor, North',name:'Priya Shah',n:1,hours:'Mon–Fri 06:00–14:00',duties:['Oversees head office and depot','Weekly quality audits on each site','Absence cover and rota changes'],quals:'BICSc CPC, First Aid at Work'},
+{id:'s1',p:'an',t:'sup',title:'Site Supervisor, Head office',name:'Marek Nowak',n:1,hours:'Mon–Fri 16:30–21:00',duties:['Daily briefings and sign-in','Checks work against the specification','Logs issues on the helpdesk'],quals:'BICSc CPC, COSHH trained'},
+{id:'o1',p:'s1',t:'op',title:'Cleaning operatives',name:'Evening team',n:8,hours:'Mon–Fri 17:00–20:00',duties:['Offices, kitchens and common areas','Waste and recycling','Floor care'],quals:'BICSc induction, COSHH'},
+{id:'o2',p:'s1',t:'op',title:'Washroom and day porter',name:'Day cover',n:1,hours:'Mon–Fri 09:00–15:00',duties:['Washroom checks every 2 hours','Spills and reactive requests','Consumables restock'],quals:'BICSc induction, COSHH'},
+{id:'s2',p:'an',t:'sup',title:'Site Supervisor, Depot',name:'Grace Mensah',n:1,hours:'Mon–Sat 05:00–09:00',duties:['Opens site and allocates tasks','Machine and equipment checks','Reports defects'],quals:'BICSc CPC, manual handling'},
+{id:'o3',p:'s2',t:'op',title:'Cleaning operatives',name:'Early team',n:4,hours:'Mon–Sat 05:00–08:00',duties:['Welfare areas and offices','Workshop floor scrubbing','Waste handling'],quals:'BICSc induction, machine trained'},
+{id:'as',p:'cm',t:'sup',title:'Area Supervisor, South',name:'Tom Reilly',n:1,hours:'Mon–Fri 06:00–14:00',duties:['Oversees the clinic site','Infection control audits','Client walk-rounds each month'],quals:'BICSc CPC, infection control'},
+{id:'s3',p:'as',t:'sup',title:'Site Supervisor, Clinic',name:'Aisha Bello',n:1,hours:'Daily 06:00–10:00',duties:['Colour-coding and cleaning schedules','Clinical waste checks','Daily sign-off sheets'],quals:'Infection prevention and control'},
+{id:'o4',p:'s3',t:'op',title:'Clinical cleaning operatives',name:'Clinic team',n:5,hours:'Daily 06:00–09:00',duties:['Treatment rooms and waiting areas','Touch-point disinfection','Terminal cleans on request'],quals:'Infection control, COSHH'},
+{id:'mt',p:'cm',t:'sup',title:'Mobile Team Leader',name:'Lewis Grant',n:1,hours:'Flexible, 24/7 reactive cover',duties:['Periodic and deep cleans','Emergency call-outs within 2 hours','Covers absence on any site'],quals:'IPAF, SSSTS, BICSc CPC'},
+{id:'o5',p:'mt',t:'op',title:'Periodic and deep clean',name:'Mobile team',n:3,hours:'Scheduled weekends and nights',duties:['Carpet extraction and hard floor strip and seal','High-level dusting','Kitchen deep cleans'],quals:'Machine trained, working at height'},
+{id:'o6',p:'mt',t:'op',title:'Window and high-level cleaning',name:'Access team',n:2,hours:'Quarterly schedule',duties:['Internal and external glazing','Signage and high-level surfaces'],quals:'IPAF, water-fed pole'},
+{id:'hs',p:'cm',t:'support',title:'Health and Safety Manager',name:'Ruth Adeyemi',n:1,hours:'Mon–Fri 09:00–17:00',duties:['Risk assessments and method statements','COSHH register and data sheets','Accident investigation'],quals:'NEBOSH General Certificate'},
+{id:'qa',p:'cm',t:'support',title:'Quality and Compliance Auditor',name:'Sam Patel',n:1,hours:'Monthly site audits',duties:['Independent audits against the specification','Tracks KPI scores and corrective actions'],quals:'ISO 9001 internal auditor'},
+{id:'hr',p:'cm',t:'support',title:'HR and Training Lead',name:'Chloe Evans',n:1,hours:'Mon–Fri 09:00–17:00',duties:['Recruitment and vetting','Induction and BICSc training plan','TUPE transfer of existing staff'],quals:'CIPD Level 5'},
+{id:'hd',p:'cm',t:'support',title:'24/7 Helpdesk',name:'Service desk',n:2,hours:'24 hours, 365 days',duties:['Logs and tracks every client request','Dispatches the mobile team','Monthly response time report'],quals:'CAFM system trained'}
+];
+const TYPES={all:'All',mgmt:'Management',sup:'Supervision',op:'Operatives',support:'Support'};
+const KEY='cleanOrg.v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S=load(),sel='cm',filt='all',q='',zoom=1,hist=[],typing=false;
+const collapsed=new Set(S.collapsed||[]);
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.nodes)&&d.nodes.length)return d}catch(e){}return{nodes:structuredClone(SAMPLE),collapsed:[]}}
+function save(){S.collapsed=[...collapsed];try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function snap(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()}
+const by=id=>S.nodes.find(n=>n.id===id);
+const root=()=>S.nodes.find(n=>!n.p)||S.nodes[0];
+const kids=id=>S.nodes.filter(n=>n.p===id&&n.t!=='support');
+const allKids=id=>S.nodes.filter(n=>n.p===id);
+function chain(id){const c=[];let n=by(id),g=0;while(n&&g++<50){c.push(n);n=by(n.p)}return c}
+function desc(id){let o=[];for(const k of allKids(id))o.push(k.id,...desc(k.id));return o}
+const below=id=>desc(id).reduce((s,i)=>s+(+by(i).n||0),0);
+const match=n=>(filt==='all'||n.t===filt)&&(!q||(n.title+' '+n.name).toLowerCase().includes(q));
+
+function card(n,path){
+  const k=kids(n.id),open=!collapsed.has(n.id);
+  const cls=['node','t-'+n.t,n.id===sel?'sel':'',path.has(n.id)?'path':'',match(n)?'':'dim'].join(' ');
+  return `<div class="${cls}"><button class="nb" data-id="${esc(n.id)}"><b>${esc(n.title)}</b><span>${esc(n.name)}</span>${n.n>1?`<em>×${esc(n.n)}</em>`:''}</button>${k.length?`<button class="tog" data-tog="${esc(n.id)}" aria-label="${open?'Collapse':'Expand'} ${esc(n.title)}">${open?'−':'+'+below(n.id)}</button>`:''}</div>`;
+}
+function li(n,path){const k=kids(n.id);return `<li>${card(n,path)}${k.length&&!collapsed.has(n.id)?`<ul>${k.map(c=>li(c,path)).join('')}</ul>`:''}</li>`}
+
+function drawTree(){
+  const path=new Set(chain(sel).map(n=>n.id));
+  const sup=S.nodes.filter(n=>n.t==='support');
+  const cm=sup[0]?by(sup[0].p):null;
+  $('tree').innerHTML=`<ul>${li(root(),path)}</ul>`+(sup.length?`<section class="sup"><h2>Support functions</h2><p>Dotted-line support to the ${esc(cm?cm.title:'contract')}</p><div>${sup.map(n=>card(n,path)).join('')}</div></section>`:'');
+  $('tree').style.zoom=zoom;
+}
+function drawStats(){
+  const sum=t=>S.nodes.filter(n=>!t||n.t===t).reduce((s,n)=>s+(+n.n||0),0);
+  const ops=sum('op'),sups=sum('sup');
+  const f=[[sum(),'people on the contract',1],[ops,'cleaning operatives'],[sups,'supervisors'],[sum('mgmt')+sum('support'),'management and support'],[sups?`1 : ${Math.round(ops/sups*10)/10}`:'–','supervisor to operative ratio']];
+  $('stats').innerHTML=f.map(([v,l,h])=>`<div><b class="${h?'hi':''}">${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+}
+function drawChips(){$('chips').innerHTML=Object.entries(TYPES).map(([k,v])=>`<button class="chip" data-f="${k}" aria-pressed="${filt===k}">${v}</button>`).join('')}
+function drawPanel(){
+  const n=by(sel);if(!n){$('panel').innerHTML='';return}
+  const bad=new Set([n.id,...desc(n.id)]);
+  const opts=S.nodes.filter(o=>!bad.has(o.id)&&o.t!=='op');
+  const esc2=chain(n.id).reverse().map(c=>`<i>${esc(c.title)}</i>`).reverse().join(' → ');
+  $('panel').innerHTML=`<h2>${esc(n.title)}</h2>
+  <p class="esc">Escalation: ${esc2}</p>
+  <label for="f-title">Role</label><input id="f-title" data-k="title" value="${esc(n.title)}">
+  <div class="row2"><div><label for="f-name">Name or team</label><input id="f-name" data-k="name" value="${esc(n.name)}"></div>
+  <div><label for="f-n">Headcount</label><input id="f-n" data-k="n" type="number" min="0" inputmode="numeric" value="${esc(n.n)}"></div></div>
+  <label for="f-site">Site</label><input id="f-site" data-k="site" value="${esc(n.site)}">
+  <label for="f-hours">Hours</label><input id="f-hours" data-k="hours" value="${esc(n.hours)}">
+  <label for="f-duties">Key duties, one per line</label><textarea id="f-duties" data-k="duties">${esc((n.duties||[]).join('\n'))}</textarea>
+  <label for="f-quals">Qualifications and training</label><input id="f-quals" data-k="quals" value="${esc(n.quals)}">
+  <label for="f-t">Type</label><select id="f-t" data-s="t">${Object.entries(TYPES).filter(([k])=>k!=='all').map(([k,v])=>`<option value="${k}"${n.t===k?' selected':''}>${v}</option>`).join('')}</select>
+  ${n.p?`<label for="f-p">Reports to</label><select id="f-p" data-s="p">${opts.map(o=>`<option value="${esc(o.id)}"${n.p===o.id?' selected':''}>${esc(o.title)}, ${esc(o.name)}</option>`).join('')}</select>`:''}
+  <div class="acts"><button id="add">Add a role under this</button>${n.p?'<button id="del" class="del">Delete role</button>':''}</div>`;
+}
+function outline(){
+  const line=(n,d)=>`${'  '.repeat(d)}${d?'- ':''}${n.title}: ${n.name}${n.n>1?` (×${n.n})`:''}${n.hours?` | ${n.hours}`:''}`;
+  const walk=(n,d)=>[line(n,d),...kids(n.id).flatMap(k=>walk(k,d+1))];
+  const sup=S.nodes.filter(n=>n.t==='support');
+  return [...walk(root(),0),...(sup.length?['','Support functions:',...sup.map(n=>line(n,1))]:[])].join('\n');
+}
+function all(){drawStats();drawChips();drawTree();drawPanel();$('out').value=outline();save()}
+function say(t){$('msg').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('msg').textContent='',2500)}
+function fit(){const w=$('wrap').clientWidth-40;$('tree').style.zoom=1;const tw=$('tree').scrollWidth;zoom=Math.max(.4,Math.min(1,w/tw));$('tree').style.zoom=zoom}
+
+$('tree').addEventListener('click',e=>{
+  const t=e.target.closest('[data-tog]');
+  if(t){const id=t.dataset.tog;collapsed.has(id)?collapsed.delete(id):collapsed.add(id);drawTree();save();return}
+  const b=e.target.closest('[data-id]');
+  if(b){sel=b.dataset.id;drawTree();drawPanel();if(innerWidth<=900)$('panel').scrollIntoView({behavior:'smooth',block:'start'})}
+});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;drawChips();drawTree()}});
+$('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();drawTree()});
+$('panel').addEventListener('input',e=>{
+  const k=e.target.dataset.k;if(!k)return;
+  if(!typing){snap();typing=true}
+  const n=by(sel),v=e.target.value;
+  n[k]=k==='duties'?v.split('\n').map(s=>s.trim()).filter(Boolean):k==='n'?Math.max(0,parseInt(v)||0):v;
+  if(k==='title')$('panel').querySelector('h2').textContent=v;
+  drawStats();drawTree();$('out').value=outline();save();
+});
+$('panel').addEventListener('focusout',()=>{typing=false});
+$('panel').addEventListener('change',e=>{
+  const s=e.target.dataset.s;if(!s)return;
+  snap();by(sel)[s]=e.target.value;all();
+});
+$('panel').addEventListener('click',e=>{
+  if(e.target.id==='add'){
+    snap();const p=by(sel),id='n'+Date.now().toString(36);
+    const t=p.t==='mgmt'?'sup':'op';
+    S.nodes.push({id,p:p.t==='op'?p.p:p.id,t,title:t==='sup'?'Site Supervisor':'Cleaning operatives',name:'New',n:1,hours:'',duties:[],quals:''});
+    collapsed.delete(p.id);sel=id;all();$('f-title').focus();$('f-title').select();
+  }
+  if(e.target.id==='del'){
+    snap();const n=by(sel);
+    S.nodes.forEach(c=>{if(c.p===n.id)c.p=n.p});
+    S.nodes=S.nodes.filter(c=>c.id!==n.id);sel=n.p;all();say('Role deleted. Undo brings it back.');
+  }
+});
+$('undo').onclick=()=>{if(!hist.length){say('Nothing to undo');return}S=JSON.parse(hist.pop());if(!by(sel))sel=root().id;all();say('Undone')};
+$('reset').onclick=()=>{snap();S={nodes:structuredClone(SAMPLE),collapsed:[]};collapsed.clear();sel='cm';all();fit();say('Sample restored. Undo to get yours back.')};
+$('copy').onclick=async()=>{const t=outline();try{await navigator.clipboard.writeText(t);say('Copied')}catch(e){const d=document.querySelector('details');d.open=true;$('out').select();say('Select the text below to copy it')}};
+$('zin').onclick=()=>{zoom=Math.min(1.6,zoom+.1);$('tree').style.zoom=zoom};
+$('zout').onclick=()=>{zoom=Math.max(.3,zoom-.1);$('tree').style.zoom=zoom};
+$('zfit').onclick=fit;
+function tsv(t){
+  const rows=[];let row=[],cell='',q=false;t=t.replace(/\r\n?/g,'\n');
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+    else if(c==='"'&&cell==='')q=true;
+    else if(c==='\t'){row.push(cell);cell=''}
+    else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell=''}
+    else cell+=c}
+  if(cell||row.length){row.push(cell);rows.push(row)}
+  return rows.filter(r=>r.some(c=>c.trim()));
+}
+const COLS={title:/^role/i,name:/^name/i,rep:/^reports/i,n:/^head/i,t:/^type/i,site:/^site/i,hours:/^hours/i,duties:/^key|^dut/i,quals:/^qual/i};
+const TMAP={management:'mgmt',supervision:'sup',operatives:'op',operative:'op',support:'support'};
+function importRows(text){
+  const rows=tsv(text),warn=[];
+  if(!rows.length)return{err:'Nothing to build from. Paste the rows from the Roles tab first.'};
+  let idx={title:0,name:1,rep:2,n:3,t:4,site:5,hours:6,duties:7,quals:8};
+  if(/^role/i.test(rows[0][0]?.trim()||'')){const h=rows.shift();idx={};h.forEach((c,i)=>{for(const[k,r]of Object.entries(COLS))if(idx[k]==null&&r.test(c.trim()))idx[k]=i})}
+  if(idx.title==null)return{err:'Could not find the Role column. Copy the header row too.'};
+  const g=(r,k)=>idx[k]==null?'':(r[idx[k]]||'').trim();
+  const nodes=rows.filter(r=>g(r,'title')).map((r,i)=>{
+    const n=parseInt(g(r,'n')),ty=TMAP[g(r,'t').toLowerCase()];
+    return{id:'r'+i,p:null,rep:g(r,'rep'),t:ty||(n>1?'op':'sup'),title:g(r,'title'),name:g(r,'name'),n:isNaN(n)?1:n,site:g(r,'site'),hours:g(r,'hours'),duties:g(r,'duties').split('\n').map(s=>s.replace(/^[-•*]\s*/,'').trim()).filter(Boolean),quals:g(r,'quals')}});
+  if(!nodes.length)return{err:'No roles found in what was pasted.'};
+  const key=s=>s.toLowerCase().replace(/\s+/g,' ').trim(),seen={};
+  nodes.forEach(n=>{const k=key(n.title);if(seen[k])warn.push(`There are two roles called "${n.title}". People reporting to it are linked to the first one, so give each a different name, such as "Site Supervisor, Depot".`);else seen[k]=n});
+  nodes.forEach(n=>{if(!n.rep)return;const p=seen[key(n.rep)];if(p&&p!==n)n.p=p.id;else warn.push(`"${n.title}" reports to "${n.rep}", but no role has that exact name.`)});
+  const get=id=>nodes.find(x=>x.id===id);
+  nodes.forEach(n=>{let c=get(n.p),k=0;while(c&&k++<200){if(c===n){n.p=null;warn.push(`"${n.title}" was part of a reporting loop, so it was moved to the top.`);break}c=get(c.p)}});
+  const roots=nodes.filter(n=>!n.p&&n.t!=='support'),top=roots[0]||nodes[0];
+  roots.slice(1).forEach(n=>{n.p=top.id;warn.push(`"${n.title}" has no manager on the list, so it was put under "${top.title}".`)});
+  nodes.forEach(n=>{if(!n.p&&n!==top)n.p=top.id;delete n.rep});
+  top.p=null;
+  nodes.splice(nodes.indexOf(top),1);nodes.unshift(top);
+  return{nodes,warn:[...new Set(warn)]};
+}
+function showImp(open){$('impbox').hidden=!open;$('imp').setAttribute('aria-expanded',open);if(open)$('paste').focus()}
+$('imp').onclick=()=>showImp($('impbox').hidden);
+$('impx').onclick=()=>showImp(false);
+$('build').onclick=()=>{
+  const r=importRows($('paste').value),m=$('impmsg');
+  if(r.err){m.textContent=r.err;return}
+  snap();S={nodes:r.nodes,collapsed:[]};collapsed.clear();sel=r.nodes[0].id;all();fit();
+  const total=r.nodes.reduce((s,n)=>s+(+n.n||0),0);
+  m.innerHTML=`<b>Chart built: ${r.nodes.length} roles, ${total} people.</b>`+(r.warn.length?` Check these in the spreadsheet:<ul>${r.warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:' Everything linked up.');
+};
+all();
+requestAnimationFrame(fit);
+}
+</script>
+</body>
+</html>
