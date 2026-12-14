@@ -298,6 +298,7 @@ body.printing .hd h1{font-size:17px}
 body.printing .hd .client img{height:40px;max-width:220px}
 body.printing .hd .client .cn{font-size:24px}
 @media(max-width:700px){header.hd{grid-template-columns:1fr;row-gap:14px}.hd .client{justify-content:flex-start}.hd .bar{gap:16px;padding:12px 16px}}
+body.clean .blank .nb,body.clean .t-support .nb{border-style:solid!important;border-color:var(--ink)!important}body.clean .grp{border-color:transparent}
 </style>
 </head>
 <body>
@@ -687,6 +688,7 @@ async function drawSheet(wb){
   for(let r=TOP;r<=supRow+3;r++)ws.getRow(r).height=8;
   Object.entries(levels).forEach(([r,v])=>{r=+r;ws.getRow(r).height=v.ph?46:6;ws.getRow(r+1).height=v.l*14+10;ws.getRow(r+2).height=10;ws.getRow(r+3).height=10});
   /* boxes */
+  const phs=[];
   const thin=(st,c)=>({style:st,color:{argb:c}});
   for(const n of all2){
     const r=rowOf(n),x=pos[n.id].x+1,lead=below(n.id),ppl=(n.people||[]).filter(q=>q.name).map(q=>q.name);
@@ -699,16 +701,11 @@ async function drawSheet(wb){
     if(ppl.length);
     else if(n.n>1)rt.push({text:`\n× ${n.n} people`,font:{name:'Calibri',bold:true,size:9,color:{argb:gold}}});
     cell.value={richText:rt};
-    const st=n.t==='support'||n.blank?'dashed':'thin',bc=n.t==='support'||n.blank?'FFAB8C5A':dark?'FF0D0D0D':n.t==='op'?'FFE8DCC6':'FF0D0D0D';
+    const st='thin',bc=n.t==='op'&&!n.blank?'FFE8DCC6':'FF0D0D0D';
     for(let rr=r;rr<=r+1;rr++)for(let cc=x;cc<x+BW;cc++){const c=ws.getCell(rr,cc),e=thin(st,bc),bo={left:e,right:e,top:e,bottom:e};if(hasPh){if(rr===r)delete bo.bottom;else delete bo.top}c.fill={type:'pattern',pattern:'solid',fgColor:{argb:fill}};c.border=bo}
     cell.alignment={wrapText:true,horizontal:'center',vertical:hasPh?'top':'middle'};
-    if(okImg(n.photo)){const im=await imgToPng(n.photo,{circle:84});if(im){const id=wb.addImage({base64:im.data,extension:'png'});ws.addImage(id,{tl:{nativeCol:x-1+BW/2-1,nativeColOff:(CPX-21)*EMU,nativeRow:r-1,nativeRowOff:3*EMU},ext:{width:42,height:42}})}}
+    if(okImg(n.photo))phs.push({n,x,r});
   }
-  for(const n of all2){if(!apart(n)||!n.site)continue;const t=[n,...desc(n.id).map(by)].filter(q=>q&&pos[q.id]&&q.t!=='support');
-    const c0=Math.min(...t.map(q=>pos[q.id].x+1))-1,c1=Math.max(...t.map(q=>pos[q.id].x+BW))+1,r0=rowOf(n),r1=Math.max(...t.map(q=>rowOf(q)+1))+2,bx=pos[n.id].x+1;
-    const dsh={style:'dashed',color:{argb:'FFAB8C5A'}},add=(r,c,side)=>{const cl=ws.getCell(r,c);cl.border={...(cl.border||{}),[side]:dsh}};
-    for(let c=c0;c<=c1;c++){if(c<bx||c>=bx+BW)add(r0,c,'top');add(r1,c,'top')}for(let r=r0;r<r1;r++){add(r,c0,'left');add(r,c1,'right')}
-    if(n.site){const lc=ws.getCell(r1,c0);lc.value=n.site.toUpperCase();lc.font={name:'Calibri',size:8,color:{argb:'FF8A703F'}};ws.getRow(r1).height=Math.max(ws.getRow(r1).height||0,14)}}
   if(sup.length){const c=ws.getCell(supRow,supOff+1);c.value='Support functions';c.font={name:'Georgia',size:12,color:{argb:'FF0D0D0D'}};ws.getRow(supRow).height=20}
   /* header: black bar with KES logo and title; client logo (or name) on white to the right */
   const cn=S.client==null?'Knotel':S.client;let cl=null,LC=0;
@@ -731,11 +728,15 @@ async function drawSheet(wb){
    const lv=Object.keys(levels).map(Number).sort((a,b)=>a-b);
    if(extra>20&&lv.length){
      const deep=lv[lv.length-1],tRows=lv.map(r=>r+1),cRows=lv.filter(r=>r!==deep||sup.length).flatMap(r=>[r+2,r+3]);
-     let tx=extra*.35;tRows.forEach(r=>{const h=ws.getRow(r).height,add=Math.min(h*1.2,tx/tRows.length*.75);ws.getRow(r).height=h+add});
+     const pRows=lv.filter(r=>levels[r].ph);pRows.forEach(r=>{ws.getRow(r).height=Math.min(84,ws.getRow(r).height+extra*.3/pRows.length*.75)});
+     let tx=extra*.3;tRows.forEach(r=>{const h=ws.getRow(r).height,add=Math.min(h*1.2,tx/tRows.length*.75);ws.getRow(r).height=h+add});
      let used=tRows.reduce((t,r)=>t,0);
      H=0;for(let r=1;r<=lastRow;r++)H+=px(r);const left=target-H;
      if(left>0&&cRows.length){const each=Math.min(400,left/cRows.length*.75);cRows.forEach(r=>ws.getRow(r).height=Math.min(409,ws.getRow(r).height+each))}
    }}
+  for(const {n,x,r} of phs){const im=await imgToPng(n.photo,{circle:200});if(!im)continue;
+    const rp=ws.getRow(r).height*4/3,sz=Math.round(Math.max(36,Math.min(rp-8,BW*CPX-24))),st=(x-1)*CPX+BW*CPX/2-sz/2,nc=Math.floor(st/CPX);
+    const id=wb.addImage({base64:im.data,extension:'png'});ws.addImage(id,{tl:{nativeCol:nc,nativeColOff:Math.round(st-nc*CPX)*EMU,nativeRow:r-1,nativeRowOff:Math.round(Math.max(3,(rp-sz)/2))*EMU},ext:{width:sz,height:sz}})}
   ws.pageSetup={paperSize:P[0]===420||P[1]===420?8:9,orientation:P[0]>P[1]?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,margins:{left:.3,right:.3,top:.3,bottom:.3,header:0,footer:0}};
   ws.pageSetup.printArea=`A1:${ws.getColumn(LAST).letter}${(sup.length?supRow+3:TOP+(maxD+1)*STEP)}`;
 }
