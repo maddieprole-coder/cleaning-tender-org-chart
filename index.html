@@ -45,6 +45,15 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 360px}
 .tree li:last-child::before{border-right:2px solid var(--line);border-radius:0 8px 0 0}
 .tree li:first-child::after{border-radius:8px 0 0 0}
 .tree ul ul::before{content:'';position:absolute;top:0;left:50%;height:26px;border-left:2px solid var(--line)}
+.aside{display:grid;grid-template-columns:1fr 2px 1fr;align-items:center}
+.aside .trunk{align-self:stretch;border-left:2px solid var(--line)}
+.aside.end .trunk{align-self:start;height:50%}
+.aside .sd{display:flex;gap:14px;padding:22px 0 0;position:relative;align-items:flex-start}
+.aside .r{justify-content:flex-start;padding-left:26px}.aside .l{justify-content:flex-end;padding-right:26px}
+.aside .sd>div{position:relative}
+.aside .r>div:first-child>.node::before,.aside .l>div:last-child>.node::before{content:'';position:absolute;top:50%;width:26px;border-top:2px solid var(--line)}
+.aside .r>div:first-child>.node::before{right:100%}.aside .l>div:last-child>.node::before{left:100%}
+.aside .sd ul{padding-top:26px}
 .node{position:relative;display:inline-block;transition:opacity .2s}
 .nb{position:relative;width:172px;min-height:78px;padding:10px 12px;border-radius:12px;border:2px solid var(--teal);background:var(--bg);text-align:center}
 .nb b{display:block;font:600 15px/1.2 var(--display)}
@@ -229,7 +238,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .panel h2,.sup h2,.imp h2{font:400 24px/1.15 var(--display)}
 .panel label,.imp label{font-weight:500;font-size:13px;letter-spacing:.02em}
 .esc i{background:var(--gold-soft);color:var(--gold-d);border-radius:0;padding:2px 8px;font-weight:500}
-.tree li::before,.tree li::after,.tree ul ul::before,.ppl{border-color:var(--line)!important;border-width:1px!important}
+.tree li::before,.tree li::after,.tree ul ul::before,.ppl,.aside .trunk,.aside .sd .node::before{border-color:var(--line)!important;border-width:1px!important}
 .tree li:last-child::before{border-radius:0 4px 0 0}.tree li:first-child::after{border-radius:4px 0 0 0}
 .pp::before{border-top-width:1px}
 .nb{border-radius:2px;border:1px solid var(--ink);padding:12px}
@@ -363,7 +372,11 @@ function ppl(n){
   if(c>MAX)h+=`<div class="pp tbc" data-sel="${esc(n.id)}">+${c-MAX} more</div>`;
   return `<div class="ppl ${L>4?'cols':''} ${match(n)?'':'dim'}">${h}</div>`;
 }
-function li(n,path){const k=kids(n.id);return `<li>${card(n,path)}${ppl(n)}${k.length&&!collapsed.has(n.id)?`<ul>${k.map(c=>li(c,path)).join('')}</ul>`:''}</li>`}
+function li(n,path){const all=kids(n.id),open=!collapsed.has(n.id),sd=all.filter(c=>c.side),k=all.filter(c=>!c.side);
+  const box=c=>{const g=kids(c.id);return `<div>${card(c,path)}${ppl(c)}${g.length&&!collapsed.has(c.id)?`<ul>${g.map(x=>li(x,path)).join('')}</ul>`:''}</div>`};
+  const R=sd.filter((c,i)=>i%2===0),L=sd.filter((c,i)=>i%2===1);
+  const as=open&&sd.length?`<div class="aside${k.length?'':' end'}"><div class="sd l">${L.map(box).join('')}</div><div class="trunk"></div><div class="sd r">${R.map(box).join('')}</div></div>`:'';
+  return `<li>${card(n,path)}${ppl(n)}${as}${k.length&&open?`<ul>${k.map(c=>li(c,path)).join('')}</ul>`:''}</li>`}
 
 function drawTree(){
   if(!S.nodes.length){$('tree').style.zoom=1;$('tree').innerHTML=`<form class="startbox" id="es"><h2>Who is at the top?</h2><p>Start with the most senior person on this contract. Next you'll say how many people report to them.</p>
@@ -415,6 +428,7 @@ function drawPanel(){
   <label for="f-quals">Qualifications and training</label><input id="f-quals" data-k="quals" value="${esc(n.quals)}">
   <label for="f-t">Type</label><select id="f-t" data-s="t">${Object.entries(TYPES).filter(([k])=>k!=='all').map(([k,v])=>`<option value="${k}"${n.t===k?' selected':''}>${v}</option>`).join('')}</select>
   ${n.p?`<label for="f-p">Reports to</label><select id="f-p" data-s="p">${opts.map(o=>`<option value="${esc(o.id)}"${n.p===o.id?' selected':''}>${esc(o.title)}, ${esc(o.name)}</option>`).join('')}</select>`:''}
+  ${n.p&&n.t!=='support'?`<label class="chk" style="display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-weight:400"><input type="checkbox" id="f-side" style="width:auto;height:auto;margin-top:4px"${n.side?' checked':''}> <span>Sit to the side, above the rest of the team (for a deputy, assistant or admin role)</span></label>`:''}
   <div class="acts"><button id="add">Add a role under this</button>${n.p?'<button id="mvl" aria-label="Move left">← Move</button><button id="mvr" aria-label="Move right">Move →</button><button id="del" class="del">Delete role</button>':''}</div>`;
 }
 function kidType(n){return n.t==='mgmt'?(!n.p?'mgmt':'sup'):'op'}
@@ -485,6 +499,7 @@ async function shrink(f){
   c.width=c.height=160;c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,160,160);return c.toDataURL('image/jpeg',.82);
 }
 $('panel').addEventListener('change',async e=>{
+  if(e.target.id==='f-side'){const n=by(sel);snap();n.side=e.target.checked;all();fit();say(n.side?`${n.title} now sits to the side`:`${n.title} is back in the team row`);return}
   const ph=e.target.dataset.photo;
   if(ph){const f=e.target.files[0];if(!f)return;let u;try{u=await shrink(f)}catch(err){say('That photo could not be read. Try a JPEG or PNG.');return}
     snap();const n=by(sel);if(ph==='r')n.photo=u;else{n.people=n.people||[];while(n.people.length<=selP.i)n.people.push({});n.people[selP.i].photo=u;if(n.people.length>(+n.n||0))n.n=n.people.length}
@@ -549,7 +564,7 @@ function endDrag(){
   const z=drag.z,n=by(drag.id);drag=null;dragJust=true;setTimeout(()=>dragJust=false,50);
   if(!z){drawTree();return}
   snap();
-  if(z.z==='on'){n.p=z.t.id;collapsed.delete(z.t.id);S.nodes.splice(S.nodes.indexOf(n),1);S.nodes.push(n);say(`${n.title} now reports to ${z.t.title}`)}
+  if(z.z==='on'){n.p=z.t.id;delete n.side;collapsed.delete(z.t.id);S.nodes.splice(S.nodes.indexOf(n),1);S.nodes.push(n);say(`${n.title} now reports to ${z.t.title}`)}
   else{n.p=z.t.p;S.nodes.splice(S.nodes.indexOf(n),1);const i=S.nodes.indexOf(z.t);S.nodes.splice(z.z==='before'?i:i+1,0,n);say(`Moved ${n.title}`)}
   sel=n.id;all();
 }
@@ -607,10 +622,15 @@ function xlsRows(){const out=[],walk=(n,d)=>{out.push([n,d]);kids(n.id).forEach(
 async function drawSheet(wb){
   const ws=wb.addWorksheet('Organogram',{views:[{showGridLines:false}]});
   const SLOT=6,BW=4,TOP=6,STEP=4,pos={};let slot=0,maxD=0;
-  const place=(n,d)=>{maxD=Math.max(maxD,d);const k=kids(n.id);let x;if(!k.length){x=slot*SLOT;slot++}else{const xs=k.map(c=>place(c,d+1));x=Math.round((xs[0]+xs[xs.length-1])/2)}pos[n.id]={x,d};return x};
+  const place=(n,d)=>{maxD=Math.max(maxD,d);const all=kids(n.id),sd=all.filter(c=>c.side),k=all.filter(c=>!c.side);let x;
+    if(!k.length){x=slot*SLOT+(sd.length>1?SLOT:0);slot+=1+(sd.length>1?2:sd.length)}
+    else{if(k.length<2&&sd.length>1)slot++;const xs=k.map(c=>place(c,d+(sd.length?2:1)));x=Math.round((xs[0]+xs[xs.length-1])/2);if(k.length<2&&sd.length)slot++}
+    pos[n.id]={x,d};const T=x+BW/2;
+    sd.forEach((c,i)=>{maxD=Math.max(maxD,d+1);pos[c.id]={x:i%2?T-2-BW:T+2,d:d+1};kids(c.id).forEach(g=>place(g,d+2))});
+    return x};
   place(root(),0);
   const sup=S.nodes.filter(n=>n.t==='support');
-  const treeCols=Math.max(slot*SLOT-2,BW),supCols=sup.length*SLOT-2,COLS=Math.max(treeCols,supCols,30);
+  const pv=Object.values(pos),mn=Math.min(...pv.map(q=>q.x));pv.forEach(q=>q.x-=mn);const treeCols=Math.max(...pv.map(q=>q.x+BW),BW),supCols=sup.length*SLOT-2,COLS=Math.max(treeCols,supCols,30);
   const off=Math.floor((COLS-treeCols)/2);Object.values(pos).forEach(p=>p.x+=off);
   const supRow=TOP+(maxD+1)*STEP+1,supOff=Math.floor((COLS-supCols)/2);
   sup.forEach((n,i)=>pos[n.id]={x:supOff+i*SLOT,d:-1,row:supRow+1});
@@ -619,9 +639,13 @@ async function drawSheet(wb){
   const B={};const bd=(r,c,side)=>{const k=r+','+c;(B[k]=B[k]||{})[side]={style:'thin',color:{argb:'FF9A9A9A'}}};
   const all2=[...Object.keys(pos)].map(by).filter(Boolean);
   /* connectors */
-  all2.filter(n=>n.t!=='support').forEach(n=>{const k=kids(n.id);if(!k.length)return;const r=rowOf(n),pc=pos[n.id].x+BW/2+1;
-    bd(r+2,pc,'left');const cs=k.map(c=>pos[c.id].x+BW/2+1),lo=Math.min(pc,...cs),hi=Math.max(pc,...cs);
-    for(let c=lo;c<hi;c++)bd(r+3,c,'top');cs.forEach(c=>bd(r+3,c,'left'))});
+  all2.filter(n=>n.t!=='support').forEach(n=>{const all=kids(n.id);if(!all.length)return;const r=rowOf(n),pc=pos[n.id].x+BW/2+1;
+    const sd=all.filter(c=>c.side),k=all.filter(c=>!c.side);let r0=r;
+    if(sd.length){for(let rr=r+2;rr<=(k.length?r+STEP+2:r+STEP);rr++)bd(rr,pc,'left');
+      sd.forEach(c=>(pos[c.id].x+1>pc?[pc,pc+1]:[pc-2,pc-1]).forEach(cc=>bd(r+STEP+1,cc,'top')));if(k.length)r0=r+STEP}
+    if(!k.length)return;
+    bd(r0+2,pc,'left');const cs=k.map(c=>pos[c.id].x+BW/2+1),lo=Math.min(pc,...cs),hi=Math.max(pc,...cs);
+    for(let c=lo;c<hi;c++)bd(r0+3,c,'top');cs.forEach(c=>bd(r0+3,c,'left'))});
   Object.entries(B).forEach(([k,v])=>{const[r,c]=k.split(',').map(Number);ws.getCell(r,c).border=v});
   /* row heights */
   const lines=n=>{const ppl=(n.people||[]).filter(x=>x.name).length;return Math.ceil((n.title||'').length/20)+(n.name?Math.ceil(n.name.length/22):0)+(ppl?ppl+(n.people||[]).filter(x=>x.name&&x.bio).reduce((a,x)=>a+Math.ceil(x.bio.length/24),0):(n.n>1?1:0))+(n.bio?Math.ceil(n.bio.length/24):0)};
