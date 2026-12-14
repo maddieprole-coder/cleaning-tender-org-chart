@@ -46,7 +46,7 @@ Roles with the Support type appear in a separate row with a dotted-line link to 
 - **Export to Excel** (under More) downloads an .xlsx. The first sheet, Organogram, draws the chart as boxes, with photos, the KES logo and the client logo, set to print on one page. It also has a Roles sheet (same columns as the template, plus Level and Short bio) and a People sheet.
 - **Client logo** (under More): upload the client's logo. It is turned white so it sits cleanly on the black header, like the KES logo.
 - **Side boxes:** for a deputy, assistant or admin role, click the box and tick **Sit to the side, above the rest of the team**. It hangs off the manager's line on its own, and the rest of the team stays in the row below. This also shows in the print and the Excel export.
-- **Separate a site:** drag a box sideways into empty space to move it (and everyone under it) away from the rest of the team. It snaps in steps and gets a dashed frame; fill in **Site** to label the frame. Drag it back, or use the − / + buttons in the panel, to change the gap.
+- **Separate a site:** drag a box sideways into empty space to move it (and everyone under it) away from the rest of the team. It snaps in steps. Fill in **Site** if you want a dashed frame labelled with the site name; leave Site empty for no frame. Drag it back, or use the − / + buttons in the panel, to change the gap.
 - **Bios** can be added to any role or person. They show on the chart, the print and the Excel export as soon as you type them.
 - Every manager's box shows how many people they lead.
 - The main buttons are Start from scratch, Add role, Undo and Print / PDF. Everything else is under **More**.
