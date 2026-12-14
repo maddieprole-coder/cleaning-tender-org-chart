@@ -45,6 +45,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 360px}
 .tree li:last-child::before{border-right:2px solid var(--line);border-radius:0 8px 0 0}
 .tree li:first-child::after{border-radius:8px 0 0 0}
 .tree ul ul::before{content:'';position:absolute;top:0;left:50%;height:26px;border-left:2px solid var(--line)}
+.tree li.gap{padding:0}.tree li.gap::after{border-left:0}
+.grp{display:inline-block;border:1.5px dashed var(--gold);padding:18px 12px 12px;position:relative}
+.grp>.glab{position:absolute;top:-9px;left:12px;background:var(--bg);padding:0 6px;font:500 10px/18px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--gold-d);white-space:nowrap}
+.gaprow{display:flex;align-items:center;gap:8px;margin-top:6px}.gaprow button{width:40px;height:40px;padding:0}.gaprow output{min-width:24px;text-align:center}
 .aside{display:grid;grid-template-columns:1fr 2px 1fr;align-items:center}
 .aside .trunk{align-self:stretch;border-left:2px solid var(--line)}
 .aside.end .trunk{align-self:start;height:50%}
@@ -376,7 +380,11 @@ function li(n,path){const all=kids(n.id),open=!collapsed.has(n.id),sd=all.filter
   const box=c=>{const g=kids(c.id);return `<div>${card(c,path)}${ppl(c)}${g.length&&!collapsed.has(c.id)?`<ul>${g.map(x=>li(x,path)).join('')}</ul>`:''}</div>`};
   const R=sd.filter((c,i)=>i%2===0),L=sd.filter((c,i)=>i%2===1);
   const as=open&&sd.length?`<div class="aside${k.length?'':' end'}"><div class="sd l">${L.map(box).join('')}</div><div class="trunk"></div><div class="sd r">${R.map(box).join('')}</div></div>`:'';
-  return `<li>${card(n,path)}${ppl(n)}${as}${k.length&&open?`<ul>${k.map(c=>li(c,path)).join('')}</ul>`:''}</li>`}
+  const gp=g=>`<li class="gap" aria-hidden="true" style="width:${g*60}px"></li>`;
+  const sub=k.length&&open?`<ul>${k.map((c,i)=>{const g=apart(c);return(g&&i>0?gp(g):'')+li(c,path)+(g&&i===0?gp(g):'')}).join('')}</ul>`:'';
+  const body=`${card(n,path)}${ppl(n)}${as}${sub}`;
+  return apart(n)?`<li class="apart"><div class="grp">${n.site?`<span class="glab">${esc(n.site)}</span>`:''}${body}</div></li>`:`<li>${body}</li>`}
+function apart(n){if(!n.p||n.side||n.t==='support'||!(+n.gap))return 0;return kids(n.p).filter(c=>!c.side).length>1?+n.gap:0}
 
 function drawTree(){
   if(!S.nodes.length){$('tree').style.zoom=1;$('tree').innerHTML=`<form class="startbox" id="es"><h2>Who is at the top?</h2><p>Start with the most senior person on this contract. Next you'll say how many people report to them.</p>
@@ -429,6 +437,7 @@ function drawPanel(){
   <label for="f-t">Type</label><select id="f-t" data-s="t">${Object.entries(TYPES).filter(([k])=>k!=='all').map(([k,v])=>`<option value="${k}"${n.t===k?' selected':''}>${v}</option>`).join('')}</select>
   ${n.p?`<label for="f-p">Reports to</label><select id="f-p" data-s="p">${opts.map(o=>`<option value="${esc(o.id)}"${n.p===o.id?' selected':''}>${esc(o.title)}, ${esc(o.name)}</option>`).join('')}</select>`:''}
   ${n.p&&n.t!=='support'?`<label class="chk" style="display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-weight:400"><input type="checkbox" id="f-side" style="width:auto;height:auto;margin-top:4px"${n.side?' checked':''}> <span>Sit to the side, above the rest of the team (for a deputy, assistant or admin role)</span></label>`:''}
+${n.p&&!n.side&&n.t!=='support'&&kids(n.p).filter(c=>!c.side).length>1?`<label>Space from the rest of the team</label><div class="gaprow"><button id="gp-" aria-label="Less space">−</button><output>${+n.gap||0}</output><button id="gp+" aria-label="More space">+</button><span class="tip" style="margin:0">Or drag the box sideways. Fill in Site to label it.</span></div>`:''}
   <div class="acts"><button id="add">Add a role under this</button>${n.p?'<button id="mvl" aria-label="Move left">← Move</button><button id="mvr" aria-label="Move right">Move →</button><button id="del" class="del">Delete role</button>':''}</div>`;
 }
 function kidType(n){return n.t==='mgmt'?(!n.p?'mgmt':'sup'):'op'}
@@ -509,6 +518,7 @@ $('panel').addEventListener('change',async e=>{
 });
 $('panel').addEventListener('click',e=>{
   if(e.target.id==='add')addRole();
+  if(e.target.id==='gp-'||e.target.id==='gp+'){const n=by(sel),g=Math.max(0,Math.min(8,(+n.gap||0)+(e.target.id==='gp+'?1:-1)));if(g!==(+n.gap||0)){snap();n.gap=g;all();fit()}}
   if(e.target.id==='qa-go')quickAdd();
   if(e.target.id==='backr'){selP=null;drawTree();drawPanel()}
   if(e.target.id==='f-rm'){snap();delete by(sel).photo;all()}
@@ -551,7 +561,7 @@ function startDrag(){
   drag.g=g;drag.on=true;document.body.classList.add('dragging');
 }
 function moveDrag(x,y){
-  drag.g.style.left=x/zoom+'px';drag.g.style.top=y/zoom+'px';
+  drag.lx=x;drag.g.style.left=x/zoom+'px';drag.g.style.top=y/zoom+'px';
   const w=$('wrap').getBoundingClientRect(),m=50;
   if(y<w.top+m)$('wrap').scrollTop-=12;else if(y>w.bottom-m)$('wrap').scrollTop+=12;
   if(x<w.left+m)$('wrap').scrollLeft-=12;else if(x>w.right-m)$('wrap').scrollLeft+=12;
@@ -561,8 +571,11 @@ function moveDrag(x,y){
 function endDrag(){
   clearMarks();document.body.classList.remove('dragging');drag.g&&drag.g.remove();
   document.querySelectorAll('.drag-src').forEach(e=>e.classList.remove('drag-src'));
-  const z=drag.z,n=by(drag.id);drag=null;dragJust=true;setTimeout(()=>dragJust=false,50);
-  if(!z){drawTree();return}
+  const z=drag.z,n=by(drag.id),dx=((drag.lx??drag.x)-drag.x)/zoom;drag=null;dragJust=true;setTimeout(()=>dragJust=false,50);
+  if(!z){const sib=kids(n.p).filter(c=>!c.side),i=sib.indexOf(n),st=Math.round(dx/80);
+    if(!n.side&&n.t!=='support'&&sib.length>1&&st){const g0=+n.gap||0,g=Math.max(0,Math.min(8,g0+(i===0?-st:st)));
+      if(g!==g0){snap();n.gap=g;sel=n.id;all();say(g?`${n.title} moved apart. Drag it back to close the gap.`:`${n.title} is back with the team`);return}}
+    drawTree();return}
   snap();
   if(z.z==='on'){n.p=z.t.id;delete n.side;collapsed.delete(z.t.id);S.nodes.splice(S.nodes.indexOf(n),1);S.nodes.push(n);say(`${n.title} now reports to ${z.t.title}`)}
   else{n.p=z.t.p;S.nodes.splice(S.nodes.indexOf(n),1);const i=S.nodes.indexOf(z.t);S.nodes.splice(z.z==='before'?i:i+1,0,n);say(`Moved ${n.title}`)}
@@ -623,14 +636,14 @@ async function drawSheet(wb){
   const ws=wb.addWorksheet('Organogram',{views:[{showGridLines:false}]});
   const SLOT=6,BW=4,TOP=6,STEP=4,pos={};let slot=0,maxD=0;
   const place=(n,d)=>{maxD=Math.max(maxD,d);const all=kids(n.id),sd=all.filter(c=>c.side),k=all.filter(c=>!c.side);let x;
-    if(!k.length){x=slot*SLOT+(sd.length>1?SLOT:0);slot+=1+(sd.length>1?2:sd.length)}
-    else{if(k.length<2&&sd.length>1)slot++;const xs=k.map(c=>place(c,d+(sd.length?2:1)));x=Math.round((xs[0]+xs[xs.length-1])/2);if(k.length<2&&sd.length)slot++}
+    if(!k.length){x=Math.round(slot*SLOT)+(sd.length>1?SLOT:0);slot+=1+(sd.length>1?2:sd.length)}
+    else{if(k.length<2&&sd.length>1)slot++;const kd=d+(sd.length?2:1),many=k.length>1,xs=k.map((c,i)=>{const g=many&&!c.side?+c.gap||0:0;if(i>0)slot+=g*.5;const v=place(c,kd);if(i===0)slot+=g*.5;return v});x=Math.round((xs[0]+xs[xs.length-1])/2);if(k.length<2&&sd.length)slot++}
     pos[n.id]={x,d};const T=x+BW/2;
     sd.forEach((c,i)=>{maxD=Math.max(maxD,d+1);pos[c.id]={x:i%2?T-2-BW:T+2,d:d+1};kids(c.id).forEach(g=>place(g,d+2))});
     return x};
   place(root(),0);
   const sup=S.nodes.filter(n=>n.t==='support');
-  const pv=Object.values(pos),mn=Math.min(...pv.map(q=>q.x));pv.forEach(q=>q.x-=mn);const treeCols=Math.max(...pv.map(q=>q.x+BW),BW),supCols=sup.length*SLOT-2,COLS=Math.max(treeCols,supCols,30);
+  const pv=Object.values(pos),mn=Math.min(...pv.map(q=>q.x));pv.forEach(q=>q.x-=mn-1);const treeCols=Math.max(...pv.map(q=>q.x+BW+1),BW),supCols=sup.length*SLOT-2,COLS=Math.max(treeCols,supCols,30);
   const off=Math.floor((COLS-treeCols)/2);Object.values(pos).forEach(p=>p.x+=off);
   const supRow=TOP+(maxD+1)*STEP+1,supOff=Math.floor((COLS-supCols)/2);
   sup.forEach((n,i)=>pos[n.id]={x:supOff+i*SLOT,d:-1,row:supRow+1});
@@ -670,6 +683,11 @@ async function drawSheet(wb){
     cell.alignment={wrapText:true,horizontal:'center',vertical:'bottom'};
     if(okImg(n.photo)){const im=await imgToPng(n.photo,{circle:84});if(im){const id=wb.addImage({base64:im.data,extension:'png'});ws.addImage(id,{tl:{col:x-1+BW/2-0.6,row:r-1+0.08},ext:{width:42,height:42}})}}
   }
+  for(const n of all2){if(!apart(n))continue;const t=[n,...desc(n.id).map(by)].filter(q=>q&&pos[q.id]&&q.t!=='support');
+    const c0=Math.min(...t.map(q=>pos[q.id].x+1))-1,c1=Math.max(...t.map(q=>pos[q.id].x+BW))+1,r0=rowOf(n),r1=Math.max(...t.map(q=>rowOf(q)+1))+2,bx=pos[n.id].x+1;
+    const dsh={style:'dashed',color:{argb:'FFAB8C5A'}},add=(r,c,side)=>{const cl=ws.getCell(r,c);cl.border={...(cl.border||{}),[side]:dsh}};
+    for(let c=c0;c<=c1;c++){if(c<bx||c>=bx+BW)add(r0,c,'top');add(r1,c,'top')}for(let r=r0;r<r1;r++){add(r,c0,'left');add(r,c1,'right')}
+    if(n.site){const lc=ws.getCell(r1,c0);lc.value=n.site.toUpperCase();lc.font={name:'Calibri',size:8,color:{argb:'FF8A703F'}};ws.getRow(r1).height=Math.max(ws.getRow(r1).height||0,14)}}
   if(sup.length){const c=ws.getCell(supRow,supOff+1);c.value='Support functions';c.font={name:'Georgia',size:12,color:{argb:'FF0D0D0D'}};ws.getRow(supRow).height=20}
   /* header band */
   for(let r=1;r<=4;r++){ws.getRow(r).height=r===4?8:22;for(let c=1;c<=COLS+1;c++)if(r<4)ws.getCell(r,c).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0D0D0D'}}}
