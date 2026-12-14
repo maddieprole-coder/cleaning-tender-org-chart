@@ -655,7 +655,7 @@ function imgToPng(src,{h=60,bg=null,pad=0,circle=0,inv=false}={}){return new Pro
 function xlsRows(){const out=[],walk=(n,d)=>{out.push([n,d]);kids(n.id).forEach(k=>walk(k,d+1))};walk(root(),0);S.nodes.filter(n=>n.t==='support').forEach(n=>out.push([n,chain(n.id).length-1]));return out}
 async function drawSheet(wb){
   const ws=wb.addWorksheet('Organogram',{views:[{showGridLines:false}]});
-  const SLOT=7,BW=6,TOP=6,STEP=4,pos={};let slot=0,maxD=0;
+  const SLOT=9,BW=8,TOP=6,STEP=4,pos={};let slot=0,maxD=0;
   const place=(n,d)=>{maxD=Math.max(maxD,d);const all=kids(n.id),sd=all.filter(c=>c.side),k=all.filter(c=>!c.side);let x;
     if(!k.length){x=Math.round(slot*SLOT)+(sd.length>1?SLOT:0);slot+=1+(sd.length>1?2:sd.length)}
     else{if(k.length<2&&sd.length>1)slot++;const kd=d+(sd.length?2:1),many=k.length>1,xs=k.map((c,i)=>{const g=many&&!c.side?+c.gap||0:0;if(i>0)slot+=g*.5;const v=place(c,kd);if(i===0)slot+=g*.5;return v});x=Math.round((xs[0]+xs[xs.length-1])/2);if(k.length<2&&sd.length)slot++}
@@ -684,15 +684,17 @@ async function drawSheet(wb){
   Object.entries(B).forEach(([k,v])=>{const[r,c]=k.split(',').map(Number);ws.getCell(r,c).border=v});
   /* row heights */
   let K=1;
-  const lines=n=>{const ppl=(n.people||[]).filter(x=>x.name).length;return Math.ceil((n.title||'').length/(20*BW/4/K))+(n.name?Math.ceil(n.name.length/(22*BW/4/K)):0)+(ppl?ppl+(n.people||[]).filter(x=>x.name&&x.bio).reduce((a,x)=>a+Math.ceil(x.bio.length/(24*BW/4/K)),0):(n.n>1?1:0))+(n.bio?Math.ceil(n.bio.length/(24*BW/4/K)):0)};
-  let levels;
+  const lines=n=>{const W=BW*CPX-14,ln=(t,pt)=>t?Math.ceil(t.length/(W/(pt*4/3*.52)))*pt*1.22:0;
+    let h=ln(n.name||n.title,12*K)+(n.name?ln(n.title,9*K):0)+ln(n.bio,8*K);
+    const pp=(n.people||[]).filter(x=>x.name);pp.forEach(x=>{h+=ln(x.name,9*K)+ln(x.bio,8*K)});if(!pp.length&&n.n>1)h+=9*K*1.22;return h+8};
+  let levels;const CAP=BW*CPX*.75*.62;/* box height limit in pt: about 0.6 of the width */
   const setRows=()=>{levels={};all2.forEach(n=>{const r=rowOf(n);levels[r]=levels[r]||{l:1,ph:false};levels[r].l=Math.max(levels[r].l,lines(n));if(okImg(n.photo))levels[r].ph=true});
     for(let r=TOP;r<=supRow+3;r++)ws.getRow(r).height=8;
-    Object.entries(levels).forEach(([r,v])=>{r=+r;const ph=v.ph?46*K:6;ws.getRow(r).height=ph;ws.getRow(r+1).height=Math.max(v.l*14*K+10,BW*CPX*.75*.62-ph);ws.getRow(r+2).height=10;ws.getRow(r+3).height=10})};
+    Object.entries(levels).forEach(([r,v])=>{r=+r;const ph=v.ph?CAP*.42:6;ws.getRow(r).height=ph;ws.getRow(r+1).height=Math.max(v.l,CAP*.82-ph);ws.getRow(r+2).height=10;ws.getRow(r+3).height=10})};
   setRows();
   /* scale text, photos and boxes together so the chart fills the page shape */
   {const P0=PAPER[paper()],last=sup.length?supRow+3:TOP+(maxD+1)*STEP;let H=98;for(let r=TOP;r<=last;r++)H+=(ws.getRow(r).height||15)*4/3;
-   const tgt=(COLS+1)*CPX*(P0[1]-16)/(P0[0]-16);K=Math.max(1.3,Math.min(1.7,1.3*Math.sqrt(tgt/H)));setRows()}
+   const tgt=(COLS+1)*CPX*(P0[1]-16)/(P0[0]-16);K=1.6;setRows()}
   /* boxes */
   const phs=[];
   const thin=(st,c)=>({style:st,color:{argb:c}});
@@ -702,7 +704,7 @@ async function drawSheet(wb){
     const dark=n.t==='mgmt'&&!n.blank,fill=dark?'FF0D0D0D':n.t==='op'?'FFF5EFE4':'FFFFFFFF',ink=dark?'FFFFFFFF':'FF0D0D0D',sub=dark?'FFBFBFBF':'FF6B6B6B',gold=dark?'FFBFA46C':'FF8A703F';
     const rt=[{text:(n.name||n.title||''),font:{name:dark?'Georgia':'Calibri',bold:!dark,size:Math.round(12*K),color:{argb:ink}}}];
     if(n.name)rt.push({text:'\n'+(n.title||''),font:{name:'Calibri',size:Math.round(9*K),color:{argb:sub}}});
-    if(n.bio)rt.push({text:'\n'+n.bio,font:{name:'Calibri',italic:true,size:Math.round(9*K),color:{argb:sub}}});
+    if(n.bio)rt.push({text:'\n'+n.bio,font:{name:'Calibri',italic:true,size:Math.round(8*K),color:{argb:sub}}});
     (n.people||[]).filter(q=>q.name).forEach(q=>{rt.push({text:'\n'+q.name,font:{name:'Calibri',size:Math.round(9*K),color:{argb:ink}}});if(q.bio)rt.push({text:'\n'+q.bio,font:{name:'Calibri',italic:true,size:Math.round(8*K),color:{argb:sub}}})});
     if(ppl.length);
     else if(n.n>1)rt.push({text:`\n× ${n.n} people`,font:{name:'Calibri',bold:true,size:Math.round(9*K),color:{argb:gold}}});
@@ -735,14 +737,14 @@ async function drawSheet(wb){
    const lv=Object.keys(levels).map(Number).sort((a,b)=>a-b);
    if(extra>20&&lv.length){
      const deep=lv[lv.length-1],tRows=lv.map(r=>r+1),cRows=lv.filter(r=>r!==deep||sup.length).flatMap(r=>[r+2,r+3]);
-     const boxW=BW*CPX*.75,pRows=lv.filter(r=>levels[r].ph);pRows.forEach(r=>{const room=boxW-ws.getRow(r+1).height;ws.getRow(r).height=Math.max(ws.getRow(r).height,Math.min(84,room,ws.getRow(r).height+extra*.3/pRows.length*.75))});
+     const boxW=BW*CPX*.75,pRows=lv.filter(r=>levels[r].ph);pRows.forEach(r=>{const room=boxW*.62-ws.getRow(r+1).height;ws.getRow(r).height=Math.max(ws.getRow(r).height,Math.min(84,room,ws.getRow(r).height+extra*.3/pRows.length*.75))});
      let tx=0;tRows.forEach(r=>{const h=ws.getRow(r).height,add=Math.min(h*1.2,tx/tRows.length*.75);ws.getRow(r).height=h+add});
      let used=tRows.reduce((t,r)=>t,0);
      H=0;for(let r=1;r<=lastRow;r++)H+=px(r);const left=target-H;
      if(left>0&&cRows.length){const each=Math.min(400,left/cRows.length*.75);cRows.forEach(r=>ws.getRow(r).height=Math.min(409,ws.getRow(r).height+each))}
    }}
   for(const {n,x,r} of phs){const im=await imgToPng(n.photo,{circle:200});if(!im)continue;
-    const rp=ws.getRow(r).height*4/3,sz=Math.round(Math.max(36,Math.min(rp-8,BW*CPX-16))),st=(x-1)*CPX+BW*CPX/2-sz/2,nc=Math.floor(st/CPX);
+    const rp=ws.getRow(r).height*4/3,sz=Math.round(Math.max(36,Math.min(rp-8,120))),st=(x-1)*CPX+BW*CPX/2-sz/2,nc=Math.floor(st/CPX);
     const id=wb.addImage({base64:im.data,extension:'png'});ws.addImage(id,{tl:{nativeCol:nc,nativeColOff:Math.round(st-nc*CPX)*EMU,nativeRow:r-1,nativeRowOff:Math.round(Math.max(3,(rp-sz)/2))*EMU},ext:{width:sz,height:sz}})}
   ws.pageSetup={paperSize:P[0]===420||P[1]===420?8:9,orientation:P[0]>P[1]?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,margins:{left:.3,right:.3,top:.3,bottom:.3,header:0,footer:0}};
   ws.pageSetup.printArea=`A1:${ws.getColumn(LAST).letter}${(sup.length?supRow+3:TOP+(maxD+1)*STEP)}`;
