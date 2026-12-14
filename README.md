@@ -1,6 +1,6 @@
 # Cleaning contract org chart
 
-An interactive organisation chart for cleaning contract tender bids. It's a single page, `index.html`, with no install or build step.
+An interactive organisation chart for cleaning contract tender bids, in the Key Enviro Solutions portal style. It's a single page, `index.html`, plus its logo and swirl in `assets/`, with no install or build step.
 
 ## How to use it
 
