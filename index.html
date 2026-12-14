@@ -296,6 +296,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <button id="print" class="pri">Print / PDF</button>
   <span id="msg" role="status"></span>
   <details class="more" id="more"><summary>More</summary><div class="menu">
+    <button id="bk-save">Save backup</button>
+    <button id="bk-open">Open backup</button><input type="file" id="bk-file" accept=".json,application/json" hidden>
     <button id="imp" aria-expanded="false" aria-controls="impbox">Import from spreadsheet</button>
     <button id="pres">Presentation view</button>
     <button id="pp" aria-pressed="true">One box per person</button>
@@ -737,6 +739,33 @@ async function exportXLS(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=fname;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);say('Excel file downloaded.');
 }
 $('xls').onclick=exportXLS;
+async function saveFile(name,data,type,done){
+  if(window.claude&&window.claude.use){
+    const dl=await window.claude.use('downloads');
+    if(!dl){say('Downloads are not available in this view.');return}
+    try{await dl.save({filename:name,data});say(done)}catch(e){if(!e||e.code!=='declined')say('Could not save the file. Try again in a moment.')}
+    return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);say(done);
+}
+$('bk-save').onclick=()=>{
+  if(!S.nodes.length){say('Add some roles first.');return}
+  save();const d=new Date(),day=d.toISOString().slice(0,10);
+  const data=JSON.stringify({app:'kes-organogram',version:1,saved:d.toISOString(),state:{...S,heading:($('h1').textContent||'').trim()}});
+  const t=($('h1').textContent||'').trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-').toLowerCase()||'organogram';
+  saveFile(`organogram-${t}-backup-${day}.json`,data,'application/json','Backup saved. Keep the file somewhere safe. Use Open backup to load it on any computer.');
+};
+$('bk-open').onclick=()=>$('bk-file').click();
+$('bk-file').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;let d;
+  try{d=JSON.parse(await f.text());d=d&&d.state?d.state:d}catch(err){d=null}
+  if(!d||!Array.isArray(d.nodes)){say('That file is not an organogram backup.');return}
+  snap();S=d;collapsed.clear();(d.collapsed||[]).forEach(x=>collapsed.add(x));
+  $('h1').textContent=S.heading||'Proposed contract structure';
+  if($('cl-name'))$('cl-name').value=S.client==null?'':S.client;
+  document.body.classList.toggle('figs',!!S.showFigs);$('figs').setAttribute('aria-pressed',!!S.showFigs);$('pp').setAttribute('aria-pressed',showP());
+  setPaper();selP=null;sel=S.nodes.length?root().id:null;$('more').open=false;all();fit();
+  say(`Backup opened: ${S.nodes.length} roles. Press Undo to go back to what you had before.`);
+});
 /* printing */
 const PAPER={a4l:[297,210,'A4 landscape'],a3l:[420,297,'A3 landscape'],a4p:[210,297,'A4 portrait']};
 const paper=()=>PAPER[S.paper]?S.paper:'a4l';

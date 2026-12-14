@@ -47,6 +47,7 @@ Roles with the Support type appear in a separate row with a dotted-line link to 
 - **Client logo** (under More): upload the client's logo. It is turned white so it sits cleanly on the black header, like the KES logo.
 - **Side boxes:** for a deputy, assistant or admin role, click the box and tick **Sit to the side, above the rest of the team**. It hangs off the manager's line on its own, and the rest of the team stays in the row below. This also shows in the print and the Excel export.
 - **Separate a site:** drag a box sideways into empty space to move it (and everyone under it) away from the rest of the team. It snaps in steps. Fill in **Site** if you want a dashed frame labelled with the site name; leave Site empty for no frame. Drag it back, or use the − / + buttons in the panel, to change the gap.
+- **Save backup / Open backup** (under More): Save backup downloads one file with everything in it: roles, names, bios, photos, logos and layout. Open backup loads it on any computer or browser, or hands the chart to a colleague. Undo goes back if you open one by mistake. Your work also saves itself in the browser as you go, but only in that browser.
 - **Zoom:** use the − / + buttons at the top right of the chart, or hold Ctrl and scroll. **Fit** shrinks the whole chart to fit the screen.
 - **Bios** can be added to any role or person. They show on the chart, the print and the Excel export as soon as you type them.
 - Every manager's box shows how many people they lead.
