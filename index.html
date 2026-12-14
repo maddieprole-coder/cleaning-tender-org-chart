@@ -724,6 +724,18 @@ async function drawSheet(wb){
   if(cl){const id=wb.addImage({base64:cl.im.data,extension:'png'});ws.addImage(id,{tl:{nativeCol:BE+1,nativeColOff:0,nativeRow:1,nativeRowOff:0},ext:{width:cl.w,height:Math.round(cl.w*cl.im.h/cl.im.w)}})}
   else if(cn){const t3=ws.getCell(2,BE+2);t3.value=cn;t3.font={name:'Georgia',bold:true,size:20,color:{argb:'FF0D0D0D'}};t3.alignment={vertical:'middle'}}
   const P=PAPER[paper()];
+  /* stretch downwards so the chart fills the page shape instead of leaving the bottom empty */
+  {const lastRow=sup.length?supRow+3:TOP+(maxD+1)*STEP,px=r=>(ws.getRow(r).height||15)*4/3;
+   let H=0;for(let r=1;r<=lastRow;r++)H+=px(r);
+   const W=LAST*CPX,target=W*(P[1]-16)/(P[0]-16),extra=target-H;
+   const lv=Object.keys(levels).map(Number).sort((a,b)=>a-b);
+   if(extra>20&&lv.length){
+     const deep=lv[lv.length-1],tRows=lv.map(r=>r+1),cRows=lv.filter(r=>r!==deep||sup.length).flatMap(r=>[r+2,r+3]);
+     let tx=extra*.35;tRows.forEach(r=>{const h=ws.getRow(r).height,add=Math.min(h*1.2,tx/tRows.length*.75);ws.getRow(r).height=h+add});
+     let used=tRows.reduce((t,r)=>t,0);
+     H=0;for(let r=1;r<=lastRow;r++)H+=px(r);const left=target-H;
+     if(left>0&&cRows.length){const each=Math.min(400,left/cRows.length*.75);cRows.forEach(r=>ws.getRow(r).height=Math.min(409,ws.getRow(r).height+each))}
+   }}
   ws.pageSetup={paperSize:P[0]===420||P[1]===420?8:9,orientation:P[0]>P[1]?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,margins:{left:.3,right:.3,top:.3,bottom:.3,header:0,footer:0}};
   ws.pageSetup.printArea=`A1:${ws.getColumn(LAST).letter}${(sup.length?supRow+3:TOP+(maxD+1)*STEP)}`;
 }
